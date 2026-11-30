@@ -7,10 +7,13 @@ import { banco, chaveCol, parHash } from './_lib.js';
 // O estado do Push fica em catraca/push; a fila de cadastros em catrafila (um registro por pedido);
 // as fotos em fotos/<alunoId> (base64, fora da carga geral do sistema).
 
-const PERIODO_DIA = 10;      // segundos entre consultas, das 6h às 23h
-const PERIODO_NOITE = 300;   // de madrugada, para gastar menos
+// Segundos entre as consultas do leitor. O banco (Neon) só "dorme" (e para de gastar) depois de ~5 minutos
+// sem acesso: por isso, sem cadastro para enviar, o leitor consulta raramente; com cadastro na fila, a cada 10 s.
+const PERIODO_TRABALHO = 10;     // há rosto/remoção na fila
+const PERIODO_DIA = 600;         // sem nada a fazer, das 6h às 23h (10 min)
+const PERIODO_NOITE = 3600;      // sem nada a fazer, de madrugada (1 h)
 const REENVIO_MS = 2 * 60000;
-const LER_USUARIOS_MS = 30 * 60000;
+const LER_USUARIOS_MS = 60 * 60000;
 const horaSP = () => new Date(Date.now() - 3 * 3600000).getUTCHours();
 const lista = (bruto) => Object.values(parHash(bruto)).map((v) => JSON.parse(v));
 const agora = () => new Date().toISOString();
@@ -36,7 +39,11 @@ function erroFoto(r) {
 }
 
 export async function pushGet(q, cfg) {
-  const [pushB, filaB, alunosB, profsB, equipeB, respsB] = await banco([['HGET', chaveCol('catraca'), 'push'], ['HGETALL', chaveCol('catrafila')], ['HGETALL', chaveCol('alunos')], ['HGETALL', chaveCol('professores')], ['HGETALL', chaveCol('equipe')], ['HGETALL', chaveCol('responsaveis')]]);
+  const [pushB, filaB] = await banco([['HGET', chaveCol('catraca'), 'push'], ['HGETALL', chaveCol('catrafila')]]);
+  const filaTodos = lista(filaB);
+  const temFila = filaTodos.some((i) => i.status === 'pendente' || i.status === 'enviado');
+  // As pessoas só são lidas quando há algo na fila (a consulta à toa fica leve).
+  const [alunosB, profsB, equipeB, respsB] = temFila ? await banco([['HGETALL', chaveCol('alunos')], ['HGETALL', chaveCol('professores')], ['HGETALL', chaveCol('equipe')], ['HGETALL', chaveCol('responsaveis')]]) : [[], [], [], []];
   // A pessoa de um pedido da fila pode ser aluno (alunoId), professor (profId), da equipe (equipeId) ou responsável (respId).
   const alunosL = lista(alunosB), profsL = lista(profsB), equipeL = lista(equipeB), respsL = lista(respsB);
   const pessoaDe = (i) => (i.profId ? profsL.find((p) => p.id === i.profId) : i.equipeId ? equipeL.find((p) => p.id === i.equipeId)
@@ -49,14 +56,20 @@ export async function pushGet(q, cfg) {
   if (!st.visto || Date.now() - Date.parse(st.visto) > 60000) { st.visto = agora(); st.deviceId = String(q.deviceId || st.deviceId || ''); salvarSt(); }
 
   let resp = null;
-  const fila = lista(filaB).filter((i) => i.status === 'pendente' || (i.status === 'enviado' && Date.now() - Date.parse(i.atualizadoEm || 0) > REENVIO_MS && (i.tentativas || 0) < 3))
+  const fila = filaTodos.filter((i) => i.status === 'pendente' || (i.status === 'enviado' && Date.now() - Date.parse(i.atualizadoEm || 0) > REENVIO_MS && (i.tentativas || 0) < 3))
     .sort((a, b) => String(a.criadoEm).localeCompare(String(b.criadoEm)));
   const item = fila[0];
   // Antes de criar uma pessoa nova no leitor, a lista de pessoas dele precisa ser recente (até 2 min),
   // para o ID novo não coincidir com alguém cadastrado direto no leitor.
   const lerAntes = item && item.tipo === 'cadastrar' && (item.etapa || 'usuario') === 'usuario' && !((pessoaDe(item) || {}).catracaId)
     && (!st.usuariosEm || Date.now() - Date.parse(st.usuariosEm) > REENVIO_MS);
-  if (!st.usuariosEm || lerAntes) {
+  // Ritmo das consultas: rápido só enquanto há trabalho. Muda antes de qualquer outra coisa.
+  const h = horaSP(); const quer = fila.length ? PERIODO_TRABALHO : h >= 23 || h < 6 ? PERIODO_NOITE : PERIODO_DIA;
+  const periodoPendente = st.pendente && st.pendente.tipo === 'periodo' && Date.now() - Date.parse(st.pendente.em) < REENVIO_MS;
+  if (st.periodo !== quer && !periodoPendente) {
+    st.pendente = { uuid, tipo: 'periodo', valor: quer, em: agora() }; salvarSt();
+    resp = comando(cfg, 'set_configuration', { push_server: { push_request_period: String(quer) } });
+  } else if (!st.usuariosEm || lerAntes) {
     st.pendente = { uuid, tipo: 'usuarios' }; salvarSt();
     resp = comando(cfg, 'load_objects', { object: 'users', fields: ['id', 'name', 'image_timestamp'] });
   } else if (item) {
@@ -93,12 +106,6 @@ export async function pushGet(q, cfg) {
   } else if (!st.gruposEm) {
     st.pendente = { uuid, tipo: 'grupos' }; salvarSt();
     resp = comando(cfg, 'load_objects', { object: 'user_groups' });
-  } else {
-    const h = horaSP(); const quer = h >= 23 || h < 6 ? PERIODO_NOITE : PERIODO_DIA;
-    if (st.periodo !== quer && !(st.pendente && st.pendente.tipo === 'periodo' && Date.now() - Date.parse(st.pendente.em) < REENVIO_MS)) {
-      st.pendente = { uuid, tipo: 'periodo', valor: quer, em: agora() }; salvarSt();
-      resp = comando(cfg, 'set_configuration', { push_server: { push_request_period: String(quer) } });
-    }
   }
   if (cmds.length) await banco(cmds);
   return resp; // null = nada a fazer (resposta vazia)

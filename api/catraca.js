@@ -58,11 +58,41 @@ const acaoAbrir = (cfg, portalId) => {
   return [{ action: 'sec_box', parameters: 'id=' + (cfg.secboxId || '65793') + ', reason=1' }];
 };
 
+// Para gastar menos o banco: a configuração fica guardada na memória da função por alguns minutos e os
+// "estou vivo" do aparelho só são gravados de vez em quando. A passagem na catraca sempre consulta o banco.
+const CFG_MS = 10 * 60000, CONTATO_MS = 30 * 60000;
+let cfgCache = null, ultimoContatoGravado = 0;
+async function configCatraca() {
+  if (cfgCache && Date.now() - cfgCache.em < CFG_MS) return cfgCache.cfg;
+  const [b] = await banco([['HGET', chaveCol('config'), 'geral']]);
+  const cfg = ((b && JSON.parse(b)) || {}).catraca || {};
+  cfgCache = { cfg, em: Date.now() };
+  return cfg;
+}
+
 export default async function handler(req, res) {
   try {
     const q = req.query || {};
     const acao = String(q.acao || '');
     const push = acao === 'push' || acao === 'result';
+    if (acao !== 'new_user_identified.fcgi') {
+      // Push e "estou vivo": usam a configuração guardada.
+      let cfg = await configCatraca();
+      // Endereço não confere: relê do banco (no máximo 1 vez por minuto), caso a configuração tenha mudado.
+      if ((!cfg.ativo || String(q.token || '') !== cfg.token) && Date.now() - cfgCache.em > 60000) { cfgCache = null; cfg = await configCatraca(); }
+      if (!cfg.ativo || !cfg.token || String(q.token || '') !== cfg.token) throw new ErroApi(404, 'Não encontrado.');
+      if (acao === 'push') { const c = await pushGet(q, cfg); if (c) return res.status(200).json(c); res.statusCode = 200; return res.end(); }
+      if (acao === 'result') { await pushResult(q, req.body); res.statusCode = 200; return res.end(); }
+      if (Date.now() - ultimoContatoGravado > CONTATO_MS) {
+        const [eb] = await banco([['HGET', chaveCol('catraca'), 'estado']]);
+        const estado = (eb && JSON.parse(eb)) || { id: 'estado', entradas: [], desconhecidos: {} };
+        estado.ultimoContato = new Date().toISOString();
+        await banco([['HSET', chaveCol('catraca'), 'estado', JSON.stringify(estado)]]);
+        ultimoContatoGravado = Date.now();
+      }
+      if (acao === 'session_is_valid.fcgi') return res.status(200).json({ session_is_valid: true });
+      res.statusCode = 200; return res.end();
+    }
     const [cfgBruto, estadoBruto, liberarBruto] = await banco([['HGET', chaveCol('config'), 'geral'], ...(push ? [] : [['HGET', chaveCol('catraca'), 'estado'], ['HGET', chaveCol('catraca'), 'liberar']])]);
     const cfg = ((cfgBruto && JSON.parse(cfgBruto)) || {}).catraca || {};
     if (!cfg.ativo || !cfg.token || String(q.token || '') !== cfg.token) throw new ErroApi(404, 'Não encontrado.');
