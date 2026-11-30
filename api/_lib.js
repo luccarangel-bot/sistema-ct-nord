@@ -99,6 +99,15 @@ function bancoMemoria(cmds) {
     }
   });
 }
+// Motivo do erro do banco em poucas palavras, sem expor endereço, usuário ou senha (aparece na mensagem de erro).
+function motivoBanco(e) {
+  const m = String((e && (e.message || e.code)) || '') + ' ' + String((e && e.cause && e.cause.message) || '');
+  if (/quota|compute time|data transfer|exceeded/i.test(m)) return 'limite do plano do Neon atingido';
+  if (/password|authentication/i.test(m)) return 'senha do banco recusada (conexão do Neon com o Vercel)';
+  if (/endpoint.*(disabled|suspend|not found|does not exist)|project.*(not found|deleted|suspend)|database .* does not exist/i.test(m)) return 'banco desativado ou apagado no Neon';
+  if (/fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout|network/i.test(m)) return 'sem conexão com o Neon';
+  return 'outro (' + String((e && (e.code || e.name)) || 'desconhecido').replace(/[^\w-]/g, '').slice(0, 30) + ')';
+}
 export async function banco(cmds) {
   if (process.env.CT_BANCO_MEMORIA === '1') return bancoMemoria(cmds);
   const sql = sqlNeon();
@@ -111,7 +120,7 @@ export async function banco(cmds) {
     return res.map((rows, i) => qs[i].ler(rows));
   } catch (e) {
     console.error('Erro no banco de dados:', e);
-    throw new ErroApi(502, 'O banco de dados não respondeu. Tente de novo em instantes.');
+    throw new ErroApi(502, 'O banco de dados não respondeu. Tente de novo em instantes. (motivo: ' + motivoBanco(e) + ')');
   }
 }
 export const um = async (...cmd) => (await banco([cmd]))[0];
