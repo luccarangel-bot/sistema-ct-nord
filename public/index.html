@@ -405,7 +405,7 @@ const ETAPAS = [
   ['negociacao', 'Negociação'], ['matriculado', 'Matriculado'], ['perdido', 'Perdido'],
 ];
 const ORIGENS = ['Instagram', 'Indicação', 'Google', 'WhatsApp', 'Passou na frente', 'Wellhub / TotalPass', 'Outro'];
-const COLS = ['alunos', 'planos', 'contratos', 'lancamentos', 'leads', 'tarefas', 'turmas', 'aulas', 'contasfixas', 'professores', 'equipe', 'responsaveis', 'catraca', 'catrafila'];
+const COLS = ['alunos', 'planos', 'contratos', 'lancamentos', 'leads', 'tarefas', 'turmas', 'aulas', 'contasfixas', 'professores', 'equipe', 'responsaveis', 'passmes', 'catraca', 'catrafila'];
 const FICHA_URL = location.origin + '/ficha';
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 // Horários de preferência do aluno: turmas da grade (ids) + observação livre.
@@ -462,12 +462,12 @@ const linkWa = (tel, msg) => {
 };
 
 /* ================= Estado ================= */
-const S = { alunos: [], planos: [], contratos: [], lancamentos: [], leads: [], tarefas: [], turmas: [], aulas: [], contasfixas: [], professores: [], equipe: [], responsaveis: [], catraca: [], catrafila: [], fichas: [], config: null };
+const S = { alunos: [], planos: [], contratos: [], lancamentos: [], leads: [], tarefas: [], turmas: [], aulas: [], contasfixas: [], professores: [], equipe: [], responsaveis: [], passmes: [], catraca: [], catrafila: [], fichas: [], config: null };
 const UI = {
   view: 'inicio', alunoId: null,
   busca: '', filtroAluno: 'ativos', tabAlunos: 'alunos', filtroProf: '',
   tabContratos: 'contratos', filtroContrato: 'ativos',
-  tabFin: 'lancamentos', pgMes: mesDe(HOJE), pgModo: 'mes', pgAno: HOJE.slice(0, 4), finTipo: 'receita', finMes: mesDe(HOJE), finStatus: 'todos', dreMes: mesDe(HOJE), prevMes: '',
+  tabFin: 'lancamentos', pgMes: mesDe(HOJE), pgModo: 'mes', pgAno: HOJE.slice(0, 4), finTipo: 'receita', finMes: mesDe(HOJE), finStatus: 'todos', dreMes: mesDe(HOJE), prevMes: '', passMes: '', passFiltro: 'todos', passBusca: '',
   tabCrm: 'funil', tabAgenda: 'semana', semana: 0,
 };
 let DB = null, MODO = 'carregando', somenteLeitura = false, USUARIO = null, EQUIPE = null, revLocal = 0;
@@ -951,6 +951,124 @@ function linhaCatracaProf(p) {
     (p.catracaId ? '<button class="btn peq perigo" data-act="cat-remover-leitor" data-id="' + p.id + '">Remover do leitor</button>' : '') + '</p>';
 }
 
+/* ---------- Check-ins Pass (Wellhub / TotalPass): benefícios de mensalista no mês seguinte ---------- */
+// Regra do CT: aluno Pass com pelo menos 13 check-ins no mês ganha, no mês seguinte, os benefícios de mensalista
+// (horário livre na grade da modalidade, desconto na nutricionista e nos produtos). O horário livre só vale a partir
+// do 2º grau da faixa branca (nas modalidades com graus); sem isso, ganha só os descontos.
+// Cada mês importado fica em passmes/pm_<AAAA-MM>: { mes, minimo, itens: [{ k, nome, wid, checkins, alunoId, enviado }] }.
+const MIN_PASS = 13;
+const mesSeguinte = (m) => mesDe(addMeses(m + '-01', 1));
+const nomeMesL = (m) => MESES_L[Number(m.slice(5, 7)) - 1];
+const passDoMes = (m) => S.passmes.find((x) => x.id === 'pm_' + m) || null;
+const primeiroNomePass = (n) => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 && /^(ana|joão|joao|juan|maria|luís|luis|luiz|joão)$/i.test(p[0]) && !/^(d[aeo]s?|de)$/i.test(p[1]) ? p[0] + ' ' + p[1] : p[0] || ''; };
+// Horário livre: a partir do 2º grau da faixa branca nas modalidades com graus (Jiu-jitsu). Muay Thai não tem essa trava.
+function horarioLivre(a) {
+  const ms = (a && a.modalidades) || []; if (!ms.length) return true;
+  return ms.some((m) => { const g = grads()[m.mod]; if (!g || !(g.graus > 0)) return true; const i = g.faixas.indexOf(m.faixa); return i > 0 || (Number(m.grau) || 0) >= 2; });
+}
+const ckTxt = (x) => (x === 1 ? '1 check-in' : x + ' check-ins');
+function msgPass(item, doc) {
+  const a = item.alunoId && alunoPorId(item.alunoId);
+  const p = primeiroNomePass(a ? a.nome : item.nome), x = Number(item.checkins) || 0, min = doc.minimo || MIN_PASS;
+  const m1 = nomeMesL(doc.mes), m2 = nomeMesL(mesSeguinte(doc.mes)), m3 = nomeMesL(mesSeguinte(mesSeguinte(doc.mes)));
+  if (x >= min && (!a || horarioLivre(a))) return 'Fala, ' + p + '! Tudo certo? 👊\n\nPassando pra te dar uma ótima notícia: em *' + m1 + '* você fez *' + ckTxt(x) + '* aqui no CT! 🔥\n\n' +
+    'Com isso você bateu a meta e ganhou os *benefícios de aluno mensalista* durante todo o mês de *' + m2 + '*:\n\n🥋 Treinar em *qualquer horário da grade* da sua modalidade, do jeito que quiser\n🥗 *Desconto na nutricionista*\n🛍️ *Desconto nos produtos do CT*\n\n' +
+    'Parabéns pela dedicação! Continua assim que a evolução vem. Bons treinos! 💪';
+  if (x >= min) return 'Fala, ' + p + '! Tudo certo? 👊\n\nPassando pra te dar uma ótima notícia: em *' + m1 + '* você fez *' + ckTxt(x) + '* aqui no CT! 🔥\n\n' +
+    'Com isso você bateu a meta e ganhou os *benefícios de aluno mensalista* durante o mês de *' + m2 + '*:\n\n🥗 *Desconto na nutricionista*\n🛍️ *Desconto nos produtos do CT*\n\n' +
+    'A liberdade de treinar em qualquer horário da grade é liberada a partir do *2º grau da faixa branca*. Até lá, segue firme no seu horário fixo. Com essa frequência, o grau não demora! 😉\n\nParabéns pela dedicação! Bons treinos! 💪';
+  const f = min - x;
+  return 'Fala, ' + p + '! Tudo certo? 👊\n\nPassando pra te mostrar seu resumo de *' + m1 + '*: você fez *' + ckTxt(x) + '* aqui no CT.\n\n' +
+    'Para ganhar os benefícios de aluno mensalista (treinar em qualquer horário da grade, desconto na nutricionista e desconto nos produtos do CT), são necessários *no mínimo ' + min + ' check-ins no mês*. ' +
+    'Dessa vez ' + (f === 1 ? 'faltou só *1 check-in*' : 'faltaram *' + f + ' check-ins*') + ' pra chegar lá.' + (f <= 2 ? ' Foi por muito pouco!' : '') + ' 😕\n\n' +
+    'Mas fica tranquilo: a contagem recomeça agora em *' + m2 + '*! Se você bater os ' + min + ' check-ins, garante todos esses benefícios em *' + m3 + '*. Bora pra cima! 💪';
+}
+// Lê o relatório colado (planilha, CSV ou texto do PDF): em cada linha, nome, ID da Wellhub (opcional) e total de check-ins.
+function lerRelatorioPass(txt) {
+  const r = [];
+  for (const bruta of String(txt || '').split(/\r?\n/)) {
+    const linha = bruta.replace(/[;\t,]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!linha || /visitante|check-?ins?\s*$|total de/i.test(linha) && !/\d\s*$/.test(linha)) continue;
+    const m = linha.match(/^(.*?[A-Za-zÀ-ÿ'].*?)\s+(?:(\d{6,})\s+)?(\d{1,3})$/);
+    if (!m) continue;
+    const nome = m[1].trim().replace(/\s+/g, ' ');
+    if (/^(visitante|nome)/i.test(nome)) continue;
+    r.push({ nome: nome.split(' ').map((w) => (w === w.toUpperCase() && w.length > 1 ? w[0] + w.slice(1).toLowerCase() : w)).join(' '), wid: m[2] || '', checkins: Number(m[3]) });
+  }
+  return r;
+}
+// Acha o aluno: pelo ID da Wellhub já guardado, pelo nome igual, ou pelo primeiro + último nome (se só houver um).
+function acharAlunoPass(it) {
+  if (it.wid) { const a = S.alunos.find((x) => x.wellhubId && String(x.wellhubId) === String(it.wid)); if (a) return a; }
+  const n = semAcento(it.nome); const ps = n.split(' ');
+  const exato = S.alunos.filter((a) => semAcento(a.nome) === n); if (exato.length === 1) return exato[0];
+  const pu = S.alunos.filter((a) => { const q = semAcento(a.nome).split(' '); return q[0] === ps[0] && q[q.length - 1] === ps[ps.length - 1]; });
+  return pu.length === 1 ? pu[0] : null;
+}
+const checkinsNoSistema = (alunoId, m) => new Set(presencasDo(alunoId).filter((p) => mesDe(p.data) === m).map((p) => p.data)).size;
+// Benefício de mensalista que o aluno Pass tem no mês m (vem do relatório do mês anterior).
+function beneficioPass(a, m) {
+  const doc = passDoMes(mesDe(addMeses(m + '-01', -1))); if (!doc) return null;
+  const it = (doc.itens || []).find((i) => i.alunoId === a.id); if (!it) return null;
+  const ok = it.checkins >= (doc.minimo || MIN_PASS);
+  return { ok, livre: ok && horarioLivre(a), checkins: it.checkins, minimo: doc.minimo || MIN_PASS, mesRef: doc.mes };
+}
+function linhaPassAluno(a) {
+  const c = contratoVigente(a.id); if (!c || c.forma !== 'app') return '';
+  const b = beneficioPass(a, mesDe(HOJE));
+  return '<dt>Benefício Pass</dt><dd>' + (!b ? '<small>sem relatório de ' + nomeMes(mesDe(addMeses(HOJE.slice(0, 8) + '01', -1))) + ' importado (Alunos → Check-ins Pass)</small>'
+    : pill(b.ok ? 'ok' : '', b.ok ? 'Mensalista em ' + nomeMes(mesDe(HOJE)) : 'Sem benefício') + ' <small style="display:inline">' + b.checkins + ' de ' + b.minimo + ' check-ins em ' + nomeMes(b.mesRef) +
+      (b.ok && !b.livre ? ' · só descontos (horário livre a partir do 2º grau da branca)' : b.ok ? ' · horário livre e descontos' : '') + '</small>') + '</dd>';
+}
+function abaPass() {
+  const meses = []; for (let k = -1; k >= -6; k--) meses.push(mesDe(addMeses(HOJE.slice(0, 8) + '01', k)));
+  S.passmes.forEach((d) => { if (!meses.includes(d.mes)) meses.push(d.mes); }); meses.sort().reverse();
+  if (!UI.passMes) UI.passMes = meses[0];
+  const doc = passDoMes(UI.passMes);
+  let h = '<div class="filtros" style="justify-content:space-between"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select data-ui="passMes" aria-label="Mês dos check-ins" style="width:auto">' +
+    meses.map((m) => opt(m, 'Check-ins de ' + nomeMes(m, true), m === UI.passMes)).join('') + '</select></div>' +
+    '<button class="btn pri" data-act="pass-importar">' + (doc ? 'Importar de novo' : 'Importar relatório') + '</button></div>';
+  if (!doc) return h + '<div class="painel"><p style="margin-top:0">Aluno Wellhub/TotalPass com pelo menos <b>' + MIN_PASS + ' check-ins</b> em ' + nomeMes(UI.passMes, true) + ' ganha os benefícios de mensalista em ' + nomeMes(mesSeguinte(UI.passMes), true) + '.</p>' +
+    '<p class="vazio" style="padding:0">Exporte o relatório de check-ins do mês no portal da Wellhub/TotalPass, copie as linhas (nome, ID e total de check-ins) e cole em "Importar relatório". O sistema monta a mensagem de cada aluno para enviar no WhatsApp.</p></div>';
+  const itens = (doc.itens || []).map((it, i) => ({ ...it, i, ok: it.checkins >= (doc.minimo || MIN_PASS) }));
+  const nOk = itens.filter((x) => x.ok).length, nEnv = itens.filter((x) => x.enviado).length, semAluno = itens.filter((x) => !x.alunoId);
+  h += '<div class="kpis"><div class="kpi"><span>Alunos no relatório</span><b>' + itens.length + '</b><small>' + nomeMes(doc.mes, true) + '</small></div>' +
+    '<div class="kpi"><span>Bateram ' + doc.minimo + '+</span><b>' + nOk + '</b><small>benefícios em ' + nomeMes(mesSeguinte(doc.mes)) + '</small></div>' +
+    '<div class="kpi"><span>Abaixo do mínimo</span><b>' + (itens.length - nOk) + '</b></div>' +
+    '<div class="kpi"><span>Mensagens enviadas</span><b>' + nEnv + '/' + itens.length + '</b></div></div>';
+  if (semAluno.length) h += '<details class="painel" style="margin:16px 0"' + (semAluno.length <= 5 ? ' open' : '') + '><summary style="cursor:pointer"><b>Não achei no sistema: ' + semAluno.length + ' nome(s)</b> <small>· as mensagens deles funcionam igual (botão Copiar). Ligue ao aluno para ver no perfil e abrir o WhatsApp direto.</small></summary><ul class="lista">' +
+    semAluno.map((x) => '<li><div class="cresce"><b>' + esc(x.nome) + '</b><small>' + ckTxt(x.checkins) + (x.wid ? ' · ID ' + esc(x.wid) : '') + '</small></div>' +
+      sel('pl-' + x.i, 'aluno', '<option value="">Escolha o aluno</option>' + S.alunos.slice().sort((p, q) => p.nome.localeCompare(q.nome, 'pt-BR')).map((a) => opt(a.id, a.nome)).join(''), 'style="width:auto" aria-label="Aluno de ' + esc(x.nome) + '"') +
+      '<button class="btn peq pri" data-act="pass-ligar" data-i="' + x.i + '">Ligar</button></li>').join('') + '</ul></details>';
+  const f = UI.passFiltro || 'todos', q = semAcento(UI.passBusca || '');
+  const lista = itens.filter((x) => (f === 'todos' || (f === 'ok' ? x.ok : f === 'no' ? !x.ok : !x.enviado)) && (!q || semAcento(x.nome).includes(q)))
+    .sort((x, y) => (y.ok - x.ok) || x.nome.localeCompare(y.nome, 'pt-BR'));
+  h += '<div class="filtros" style="margin-top:16px">' + chip('passFiltro', 'todos', 'Todos', itens.length) + chip('passFiltro', 'ok', 'Bateram a meta', nOk) + chip('passFiltro', 'no', 'Abaixo', itens.length - nOk) + chip('passFiltro', 'pendentes', 'Não enviadas', itens.length - nEnv) +
+    '<input type="search" id="busca-pass" placeholder="Buscar aluno" aria-label="Buscar aluno" data-ui="passBusca" value="' + esc(UI.passBusca || '') + '" style="width:auto;flex:1 1 180px"></div>';
+  h += lista.length ? '<div class="grade2">' + lista.map((x) => {
+    const a = x.alunoId && alunoPorId(x.alunoId); const msg = msgPass(x, doc); const tel = a && (a.telefone || a.respTelefone);
+    const sis = a ? checkinsNoSistema(a.id, doc.mes) : null; const pct = Math.min(1, x.checkins / (doc.minimo || MIN_PASS)) * 100;
+    return '<section class="painel"' + (x.enviado ? ' style="opacity:.6"' : '') + '><header><h2>' + (a ? '<button class="btn link" style="padding:0;text-align:left" data-act="abrir-aluno" data-id="' + a.id + '">' + esc(a.nome) + '</button>' : esc(x.nome)) + '</h2>' +
+      pill(x.ok ? 'ok' : 'bad', x.ok ? (a && !horarioLivre(a) ? 'Ganhou (só descontos)' : 'Ganhou os benefícios') : 'Abaixo do mínimo') + '</header>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin:4px 0 10px"><div style="flex:1;height:10px;border:1px solid var(--line-strong);position:relative"><i style="position:absolute;inset:0 auto 0 0;width:' + pct + '%;background:var(--fg)"></i></div><b class="num">' + x.checkins + ' / ' + (doc.minimo || MIN_PASS) + '</b></div>' +
+      (sis != null ? '<p class="vazio" style="padding:0;margin:0 0 8px">Na catraca/chamada do sistema: ' + sis + ' dia(s) com presença em ' + nomeMes(doc.mes) + '.</p>' : '') +
+      '<pre class="msg-pass" style="white-space:pre-wrap;font:inherit;font-size:.92rem;background:var(--surface-2);padding:12px;margin:0 0 10px">' + esc(msg) + '</pre>' +
+      '<div class="rodape" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn peq pri" data-act="pass-copiar" data-i="' + x.i + '">Copiar mensagem</button>' +
+      (tel ? '<a class="btn peq" href="' + esc(linkWa(tel, msg)) + '" target="_blank" rel="noopener">Abrir no WhatsApp</a>' : '') +
+      '<button class="btn peq" data-act="pass-enviado" data-i="' + x.i + '">' + (x.enviado ? 'Desmarcar' : 'Marcar como enviada') + '</button></div></section>';
+  }).join('') + '</div>' : '<p class="vazio">Ninguém neste filtro.</p>';
+  return h;
+}
+function modalPassImportar() {
+  const m = UI.passMes; const doc = passDoMes(m);
+  abrirModal('Importar check-ins de ' + nomeMes(m, true), '<form data-form="pass-importar"><input type="hidden" name="mes" value="' + m + '">' +
+    '<p class="vazio" style="padding:0">No portal da Wellhub/TotalPass, exporte o relatório de check-ins de ' + nomeMes(m, true) + '. Abra na planilha, selecione as linhas (nome, ID e total de check-ins), copie e cole aqui. Ou escolha o arquivo CSV exportado.</p>' +
+    '<label class="btn" style="cursor:pointer;align-self:flex-start">Escolher arquivo CSV<input type="file" accept=".csv,.txt,text/csv,text/plain" id="pi-arq" hidden></label>' +
+    campo('Relatório *', '<textarea name="txt" id="pi-txt" rows="10" required placeholder="Aloan Schmith de Souza\t3609765519034\t7&#10;Arthur Cajueiro\t3604787794973\t13"></textarea>', '<span id="pi-prev">Cole o relatório para conferir.</span>') +
+    campo('Mínimo de check-ins no mês', inp('pi-min', 'minimo', (doc && doc.minimo) || MIN_PASS, 'type="number" min="1" max="31"')) +
+    (doc ? '<p class="aviso" style="margin:0">Já existe um relatório deste mês: ele será substituído. As mensagens já marcadas como enviadas continuam marcadas.</p>' : '') + rodape('Importar') + '</form>');
+}
+
 /* ---------- Equipe: administradores e recepcionistas com acesso pela catraca ---------- */
 const FUNCAO_EQ = { admin: 'Administrador', recepcao: 'Recepcionista' };
 function abaEquipe() {
@@ -1020,9 +1138,10 @@ VIEWS.alunos = function () {
   const lista = base.filter(filtros[UI.filtroAluno]).filter(doProf).filter((a) => !q || a.nome.toLowerCase().includes(q) || (a.telefone || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'));
   const cnt = (k) => base.filter(filtros[k]).length;
   let h = '<div class="topo"><div><h1>Alunos</h1><p>' + base.filter(alunoAtivo).length + ' ativos de ' + base.length + ' cadastrados.</p></div><div class="acoes"><button class="btn" data-act="enviar-ficha">Enviar ficha de matrícula</button>' + (S.fichas.length ? '<button class="btn" data-act="fichas-recebidas">Fichas recebidas · ' + S.fichas.length + '</button>' : '') + '<button class="btn pri" data-act="novo-aluno">Novo aluno</button></div></div>';
-  h += '<div class="tabs" role="tablist">' + tab('tabAlunos', 'alunos', 'Alunos') + tab('tabAlunos', 'professores', 'Professores') + tab('tabAlunos', 'equipe', 'Equipe') + '</div>';
+  h += '<div class="tabs" role="tablist">' + tab('tabAlunos', 'alunos', 'Alunos') + tab('tabAlunos', 'professores', 'Professores') + tab('tabAlunos', 'equipe', 'Equipe') + tab('tabAlunos', 'pass', 'Check-ins Pass') + '</div>';
   if (UI.tabAlunos === 'professores') return h + abaProfessores();
   if (UI.tabAlunos === 'equipe') return h + abaEquipe();
+  if (UI.tabAlunos === 'pass') return h + abaPass();
   h += '<div class="filtros"><input type="search" id="busca-aluno" data-ui="busca" placeholder="Buscar por nome ou telefone" value="' + esc(UI.busca) + '" aria-label="Buscar aluno">' +
     (S.professores.length ? '<select data-ui="filtroProf" aria-label="Professor" style="width:auto">' + opt('', 'Todos os professores', !UI.filtroProf) + S.professores.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((p) => opt(p.id, 'Prof. ' + p.nome, UI.filtroProf === p.id)).join('') + opt('-', 'Sem professor', UI.filtroProf === '-') + '</select>' : '') +
     chip('filtroAluno', 'ativos', 'Ativos', cnt('ativos')) + chip('filtroAluno', 'avencer', 'Contrato a vencer', cnt('avencer')) + chip('filtroAluno', 'devendo', 'Em atraso', cnt('devendo')) + chip('filtroAluno', 'bolsistas', 'Bolsistas', cnt('bolsistas')) + chip('filtroAluno', 'inativos', 'Inativos', cnt('inativos')) + chip('filtroAluno', 'todos', 'Todos', base.length) + '</div>';
@@ -1067,7 +1186,7 @@ VIEWS.aluno = function () {
     (a.endereco ? '<dt>Endereço</dt><dd>' + esc(a.endereco) + '</dd>' : '') +
     (a.responsavel ? '<dt>Responsável</dt><dd>' + esc(a.responsavel) + (a.respTelefone ? ' · ' + esc(a.respTelefone) : '') + (a.respCpf ? '<br><small>CPF ' + esc(a.respCpf) + '</small>' : '') + linhaCatracaResp(a) + '</dd>' : '') +
     (a.emergencia ? '<dt>Emergência</dt><dd>' + esc(a.emergencia) + '</dd>' : '') +
-    linhaCatracaAluno(a) +
+    linhaCatracaAluno(a) + linhaPassAluno(a) +
     (horariosDoAluno(a).length || a.horarioObs ? '<dt>Prefere treinar</dt><dd>' + horariosDoAluno(a).map((t) => esc(horarioTurma(t))).join('<br>') + (a.horarioObs ? (horariosDoAluno(a).length ? '<br>' : '') + '<small>' + esc(a.horarioObs) + '</small>' : '') + '</dd>' : '') +
     (a.saude ? '<dt>Saúde</dt><dd><b>' + esc(a.saude) + '</b></dd>' : '') +
     '<dt>Aluno desde</dt><dd>' + fData((a.criadoEm || '').slice(0, 10)) + '</dd>' +
@@ -2405,6 +2524,19 @@ const FORMS = {
     if (outro) { toast('Esse rosto já está ligado a ' + outro.nome + '.'); return; }
     fecharModal(); await salvar('alunos', { ...a, catracaId: id ? Number(id) : '' }); toast(id ? 'Rosto ligado.' : 'Rosto desligado.');
   },
+  async 'pass-importar'(d) {
+    const lidos = lerRelatorioPass(d.txt);
+    if (!lidos.length) { toast('Não encontrei nenhuma linha com nome e número de check-ins. Confira o texto colado.'); return; }
+    const ant = passDoMes(d.mes); const enviados = new Set(((ant && ant.itens) || []).filter((x) => x.enviado).map((x) => x.wid || semAcento(x.nome)));
+    const ligados = {}; ((ant && ant.itens) || []).forEach((x) => { if (x.alunoId) ligados[x.wid || semAcento(x.nome)] = x.alunoId; });
+    const itens = lidos.map((x) => { const k = x.wid || semAcento(x.nome); const a = (ligados[k] && alunoPorId(ligados[k])) || acharAlunoPass(x); return { ...x, k, alunoId: a ? a.id : '', enviado: enviados.has(k) }; });
+    fecharModal();
+    await salvar('passmes', { id: 'pm_' + d.mes, mes: d.mes, minimo: Math.max(1, Number(d.minimo) || MIN_PASS), itens, importadoEm: new Date().toISOString() });
+    // Guarda o ID da Wellhub nos alunos achados pelo nome, para os próximos meses.
+    for (const x of itens) { const a = x.alunoId && alunoPorId(x.alunoId); if (a && x.wid && !a.wellhubId) await salvar('alunos', { ...a, wellhubId: x.wid }); }
+    const sem = itens.filter((x) => !x.alunoId).length;
+    toast(itens.length + ' aluno(s) importado(s).' + (sem ? ' ' + sem + ' não foram achados no sistema: ligue na lista.' : ''));
+  },
   async membro(d) {
     const ex = d.id ? membroPorId(d.id) : null;
     const p = { ...(ex || { id: novoId('eq'), criadoEm: new Date().toISOString() }), nome: d.nome.trim(), telefone: (d.telefone || '').trim(), funcao: d.funcao === 'admin' ? 'admin' : 'recepcao', ativo: !!d.ativo };
@@ -2619,6 +2751,27 @@ const ACOES = {
   async 'cat-liberar-cancelar'() { await salvar('catraca', { id: 'liberar', ate: '' }); toast('Liberação cancelada.'); },
   'novo-prof'() { modalProf(); },
   'novo-membro'() { modalMembro(); },
+  'pass-importar'() { modalPassImportar(); },
+  async 'pass-copiar'(ds, el) {
+    const doc = passDoMes(UI.passMes); const it = doc && doc.itens[Number(ds.i)]; if (!it) return;
+    const txt = msgPass(it, doc);
+    try { await navigator.clipboard.writeText(txt); toast('Mensagem copiada. Cole no WhatsApp do aluno.'); }
+    catch (_) { const pre = el.closest('section').querySelector('.msg-pass'); const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Texto selecionado: copie com Ctrl+C.'); }
+  },
+  async 'pass-enviado'(ds) {
+    const doc = passDoMes(UI.passMes); if (!doc) return;
+    const itens = doc.itens.map((x, i) => (i === Number(ds.i) ? { ...x, enviado: !x.enviado } : x));
+    await salvar('passmes', { ...doc, itens });
+  },
+  async 'pass-ligar'(ds) {
+    const doc = passDoMes(UI.passMes); const s = document.getElementById('pl-' + ds.i); const a = s && alunoPorId(s.value);
+    if (!doc || !a) { toast('Escolha o aluno.'); return; }
+    const it = doc.itens[Number(ds.i)];
+    await salvar('passmes', { ...doc, itens: doc.itens.map((x, i) => (i === Number(ds.i) ? { ...x, alunoId: a.id } : x)) });
+    // Guarda o ID da Wellhub no aluno: nos próximos meses ele é achado sozinho.
+    if (it.wid && !a.wellhubId) await salvar('alunos', { ...a, wellhubId: it.wid });
+    toast(a.nome.split(' ')[0] + ' ligado(a).');
+  },
   'editar-membro'(ds) { modalMembro(membroPorId(ds.id)); },
   'excluir-membro'(ds) {
     const p = membroPorId(ds.id); if (!p) return;
@@ -2776,6 +2929,10 @@ document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset && el.dataset.ui) { UI[el.dataset.ui] = el.value; render(); }
   if (el.closest && el.closest('[data-venda]')) atualizarResumoVenda();
+  if (el.id === 'pi-txt') {
+    const xs = lerRelatorioPass(el.value); const p = document.getElementById('pi-prev'); const min = Number((document.getElementById('pi-min') || {}).value) || MIN_PASS;
+    if (p) p.textContent = xs.length ? xs.length + ' aluno(s) lido(s) · ' + xs.filter((x) => x.checkins >= min).length + ' com ' + min + '+ check-ins · ' + xs.filter((x) => acharAlunoPass(x)).length + ' achado(s) no sistema' : 'Nenhuma linha reconhecida ainda.';
+  }
   if (el.dataset && el.dataset.vencContrato) {
     const c = S.contratos.find((x) => x.id === el.dataset.vencContrato); const p = document.getElementById('vc-prev');
     if (c && p) p.innerHTML = previaVenc(c, Math.round(Number(el.value))) || '<p class="vazio" style="padding:0">Digite um dia de 1 a 31.</p>';
@@ -2791,6 +2948,10 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const el = e.target;
+  if (el.id === 'pi-arq' && el.files && el.files[0]) {
+    el.files[0].text().then((t) => { const ta = document.getElementById('pi-txt'); if (ta) { ta.value = t; ta.dispatchEvent(new Event('input', { bubbles: true })); } });
+    return;
+  }
   if (el.id === 'rosto-arquivo' && el.files && el.files[0]) {
     const img = new Image(); const url = URL.createObjectURL(el.files[0]);
     img.onload = () => { fotoPronta = prepararFoto(img, img.naturalWidth, img.naturalHeight) || ''; URL.revokeObjectURL(url); };
