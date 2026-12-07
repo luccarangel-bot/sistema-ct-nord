@@ -60,6 +60,13 @@ a { color: var(--fg); }
 .nav-btn:hover { color: var(--side-fg); }
 .nav-btn[aria-current="page"] { background: var(--side-fg); color: var(--side-bg); }
 .side .espaco { flex: 1; }
+.unidade { padding: 4px 22px 14px; border-bottom: 1px solid var(--side-line); margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.unidade > span { color: var(--side-muted); font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .62rem; }
+.unid-btns { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--side-muted); }
+.unid-btns button { background: none; border: 0; color: var(--side-muted); padding: 9px 4px; cursor: pointer; font: inherit; font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .7rem; }
+.unid-btns button + button { border-left: 1px solid var(--side-muted); }
+.unid-btns button[aria-pressed="true"] { background: var(--side-fg); color: var(--side-bg); }
+.barra-celular .unid-btns button { border: 0; padding: 7px 10px; }
 .modo { font-size: .72rem; color: var(--side-muted); padding: 12px 22px 0; border-top: 1px solid var(--side-line); }
 .barra-celular { display: none; }
 
@@ -335,7 +342,7 @@ td small { color: var(--muted); display: block; font-size: .8rem; }
   .barra-celular img { height: 30px; width: auto; }
   .barra-celular button { background: none; border: 1px solid var(--side-muted); color: var(--side-fg); padding: 7px 10px; font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .6rem; cursor: pointer; }
   .side { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; flex-direction: row; padding: 0 0 env(safe-area-inset-bottom, 0px); border-right: 0; border-top: 1px solid var(--side-line); z-index: 40; }
-  .marca, .side .espaco, .modo, .nav-ajustes { display: none; }
+  .marca, .side .espaco, .modo, .nav-ajustes, .side .unidade { display: none; }
   .nav-btn { flex-direction: column; gap: 4px; font-size: .52rem; letter-spacing: .06em; padding: 9px 2px; align-items: center; justify-content: center; text-align: center; }
   main { padding-inline: 16px; padding-block: 20px 100px; }
   h1 { font-size: 1.55rem; }
@@ -348,9 +355,10 @@ td small { color: var(--muted); display: block; font-size: .8rem; }
 </head>
 <body>
 <div class="app">
-  <header class="barra-celular"><img src="/logo-branco.png" alt="CT NORD"><button data-act="nav" data-v="config">Ajustes</button></header>
+  <header class="barra-celular"><img src="/logo-branco.png" alt="CT NORD"><div class="unid-btns" id="unidade-cel" role="group" aria-label="Unidade"></div><button data-act="nav" data-v="config">Ajustes</button></header>
   <nav class="side" id="nav" aria-label="Seções">
     <div class="marca"><img src="/logo-branco.png" alt="CT NORD"><small>Sistema de gestão · v1.0</small></div>
+    <div class="unidade"><span>Unidade</span><div class="unid-btns" id="unidade" role="group" aria-label="Unidade"></div></div>
     <button class="nav-btn" data-act="nav" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Painel</button>
     <button class="nav-btn" data-act="nav" data-v="alunos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/></svg>Alunos</button>
     <button class="nav-btn" data-act="nav" data-v="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14l2.5 2.5L16 12"/></svg>Agenda</button>
@@ -470,6 +478,12 @@ const UI = {
   tabFin: 'lancamentos', pgMes: mesDe(HOJE), pgModo: 'mes', pgAno: HOJE.slice(0, 4), finTipo: 'receita', finMes: mesDe(HOJE), finStatus: 'todos', dreMes: mesDe(HOJE), prevMes: '', passMes: '', passFiltro: 'todos', passBusca: '',
   tabCrm: 'funil', tabAgenda: 'semana', semana: 0,
 };
+// Unidades do CT: cada uma tem seus próprios alunos, planos, financeiro e equipe (os logins são os mesmos).
+// Só Icaraí tem catraca. A escolha fica salva neste navegador.
+const UNIDADES = { icarai: 'Icaraí', centro: 'Centro' };
+let UNIDADE = 'icarai';
+try { const u = localStorage.getItem('ct-unidade'); if (UNIDADES[u]) UNIDADE = u; } catch (_) {}
+const temCatraca = () => UNIDADE === 'icarai';
 let DB = null, MODO = 'carregando', somenteLeitura = false, USUARIO = null, EQUIPE = null, revLocal = 0;
 const carregadas = new Set();
 
@@ -571,15 +585,17 @@ let renovandoAgora = false;
 async function renovacaoAutomatica() {
   if (renovandoAgora || MODO !== 'db') return;
   renovandoAgora = true;
+  const u = UNIDADE;
   try {
     for (const c of S.contratos.slice()) {
+      if (u !== UNIDADE) return; // trocou de unidade no meio: não grava dados de uma na outra
       const p = planoPorId(c.planoId) || { meses: c.meses, nome: c.planoNome, formaPadrao: c.forma };
       if (c.continuo || c.cancelado || c.forma === 'avista' || !planoRenovaSozinho(p)) continue;
       if (!c.fim || c.fim < addDias(HOJE, -10) || S.contratos.some((x) => x.renovacaoDe === c.id && !x.cancelado)) continue;
       if (!(await salvar('contratos', { ...c, continuo: true, fim: '' }))) return;
     }
     const novas = S.contratos.flatMap((c) => mensalidadesQueFaltam(c, S.lancamentos));
-    if (novas.length) await salvarVarios('lancamentos', novas);
+    if (novas.length && u === UNIDADE) await salvarVarios('lancamentos', novas);
   } finally { renovandoAgora = false; }
 }
 /* Gera as cobranças de um contrato */
@@ -617,11 +633,12 @@ const API = {
   async req(metodo, url, dados) {
     let r;
     try {
+      if (url.startsWith('/api/dados')) url += (url.includes('?') ? '&' : '?') + 'u=' + UNIDADE;
       r = await fetch(url, { method: metodo, credentials: 'same-origin', headers: dados ? { 'Content-Type': 'application/json' } : {}, body: dados ? JSON.stringify(dados) : undefined });
     } catch (_) { throw { code: 'rede', message: 'Sem conexão com o servidor. Confira a internet e tente de novo.' }; }
     let j = {};
     try { j = await r.json(); } catch (_) {}
-    if (r.status === 401 && url !== '/api/login' && !(dados && dados.acao === 'senha')) { sessaoExpirada(j.erro); throw { code: 401, message: j.erro || 'Faça login para continuar.' }; }
+    if (r.status === 401 && !url.startsWith('/api/login') && !(dados && dados.acao === 'senha')) { sessaoExpirada(j.erro); throw { code: 401, message: j.erro || 'Faça login para continuar.' }; }
     if (!r.ok) throw { code: r.status, message: j.erro || 'Não foi possível concluir agora (erro ' + r.status + ').' };
     return j;
   },
@@ -667,7 +684,7 @@ async function gravarVenda(v) {
   if (!(await salvar('contratos', v.c))) return false;
   return salvarVarios('lancamentos', v.cobr);
 }
-async function salvarVarios(col, lista) { for (const o of lista) { const ok = await salvar(col, o); if (!ok) return false; } return true; }
+async function salvarVarios(col, lista) { const u = UNIDADE; for (const o of lista) { if (u !== UNIDADE) return false; const ok = await salvar(col, o); if (!ok) return false; } return true; }
 async function remover(col, id) {
   S[col] = S[col].filter((x) => x.id !== id); render();
   try { const r = await API.req('DELETE', '/api/dados?col=' + encodeURIComponent(col) + '&id=' + encodeURIComponent(id)); acompanharRev(r.rev); }
@@ -678,8 +695,21 @@ async function salvarConfig(cfg) {
   try { const r = await API.req('POST', '/api/dados', { col: 'config', id: 'geral', doc: S.config }); acompanharRev(r.rev); }
   catch (e) { tratarErro(e); agendarRecarga(); }
 }
+// Troca a unidade em uso: limpa a tela e carrega os dados da outra unidade.
+function trocarUnidade(u) {
+  if (!UNIDADES[u] || u === UNIDADE) return;
+  UNIDADE = u;
+  try { localStorage.setItem('ct-unidade', u); } catch (_) {}
+  fecharModal();
+  carregadas.clear(); revLocal = 0;
+  UI.view = 'inicio'; UI.alunoId = null;
+  if (MODO === 'db') { MODO = 'carregando'; render(); carregarTudo().then(() => toast('Unidade ' + UNIDADES[u] + '.')).catch(tratarErro); }
+  else render();
+}
 async function carregarTudo() {
+  const u = UNIDADE;
   const j = await API.req('GET', '/api/dados');
+  if (u !== UNIDADE) return; // trocou de unidade enquanto carregava
   for (const c of COLS) S[c] = j.dados[c] || [];
   S.fichas = (j.dados.fichas || []).sort((a, b) => String(b.recebidaEm).localeCompare(String(a.recebidaEm)));
   const cfg = (j.dados.config || []).find((x) => x.id === 'geral');
@@ -699,7 +729,7 @@ let ultimoUso = Date.now();
 }, { passive: true }));
 async function verificarMudancas() {
   if (MODO !== 'db' || document.visibilityState !== 'visible' || Date.now() - ultimoUso > 15 * 60000) return;
-  try { const j = await API.req('GET', '/api/dados?rev=1'); if (j.rev !== revLocal) await carregarTudo(); } catch (_) {}
+  try { const u = UNIDADE; const j = await API.req('GET', '/api/dados?rev=1'); if (u === UNIDADE && j.rev !== revLocal) await carregarTudo(); } catch (_) {}
 }
 setInterval(verificarMudancas, 25000);
 document.addEventListener('visibilitychange', verificarMudancas);
@@ -761,6 +791,8 @@ function desenhar() {
     const v = UI.view === 'aluno' ? 'alunos' : UI.view;
     if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  const bts = Object.entries(UNIDADES).map(([k, n]) => '<button type="button" data-act="unidade" data-v="' + k + '" aria-pressed="' + (k === UNIDADE) + '">' + n + '</button>').join('');
+  ['unidade', 'unidade-cel'].forEach((id) => { const el = document.getElementById(id); if (el && el.dataset.u !== UNIDADE) { el.innerHTML = bts; el.dataset.u = UNIDADE; } });
   document.getElementById('modo').innerHTML = USUARIO ? '<b>' + esc(USUARIO.nome) + '</b><br>' + esc(USUARIO.email) + (USUARIO.semLogin ? '' : '<br><button class="sair" data-act="sair">Sair</button>') : '';
   const main = document.getElementById('main');
   if (MODO === 'login') return;
@@ -768,7 +800,7 @@ function desenhar() {
   main.innerHTML = (MODO === 'demo' ? '<div class="aviso demo">Modo demonstração: você está vendo dados de exemplo e nada do que mudar aqui será salvo.</div>' : '') + (VIEWS[UI.view] || VIEWS.inicio)();
   const sobre = { inicio: 'Painel', alunos: 'Alunos', aluno: 'Perfil do aluno', agenda: 'Agenda', contratos: 'Planos e contratos', financeiro: 'Financeiro', pagamentos: 'Pagamentos', crm: 'Captação', config: 'Ajustes' }[UI.view] || 'Painel';
   const h1 = main.querySelector('.topo h1, .perfil-topo h1');
-  if (h1) h1.insertAdjacentHTML('beforebegin', '<span class="sobre">CT NORD — ' + sobre + '</span>');
+  if (h1) h1.insertAdjacentHTML('beforebegin', '<span class="sobre">CT NORD ' + UNIDADES[UNIDADE] + ' — ' + sobre + '</span>');
   if (foco) { const el = document.getElementById(foco.id); if (el) { el.focus(); try { el.setSelectionRange(foco.ini, foco.fim); } catch (_) {} } }
   if (!modalAberto) verificarHash();
 }
@@ -1078,7 +1110,7 @@ function abaEquipe() {
   h += '<div class="grade2">' + xs.map((p) => '<section class="painel"' + (p.ativo === false ? ' style="opacity:.6"' : '') + '><header><h2>' + esc(p.nome) + '</h2><small>' + esc(FUNCAO_EQ[p.funcao] || 'Equipe') + '</small></header>' +
     '<p class="prof-mods"><span class="pill">' + esc(FUNCAO_EQ[p.funcao] || 'Equipe') + '</span>' + (p.ativo === false ? ' <span class="pill">Inativo</span>' : '') +
     (p.telefone ? ' · ' + waA(p.telefone, 'Olá, ' + p.nome.split(' ')[0] + '!', 'WhatsApp') : '') + '</p>' +
-    (catracaCfg().ativo || p.catracaId ? linhaCatracaProf(p) : '<p class="vazio" style="padding:0">Ative a catraca em Ajustes para cadastrar o rosto.</p>') +
+    (catracaCfg().ativo || p.catracaId ? linhaCatracaProf(p) : temCatraca() ? '<p class="vazio" style="padding:0">Ative a catraca em Ajustes para cadastrar o rosto.</p>' : '') +
     '<div class="rodape" style="margin-top:8px"><button class="btn peq" data-act="editar-membro" data-id="' + p.id + '">Editar</button></div></section>').join('') + '</div>';
   return h + '<p class="vazio" style="margin-top:12px">Para a pessoa também entrar no sistema (login e senha), cadastre em Ajustes → Equipe.</p>';
 }
@@ -1685,7 +1717,7 @@ VIEWS.config = function () {
 };
 
 /* ---------- Catraca: leitor facial Control iD (iDFace) em Modo Online ---------- */
-const catracaCfg = () => ((S.config || {}).catraca || {});
+const catracaCfg = () => (temCatraca() && (S.config || {}).catraca) || {};
 const catracaEstado = () => S.catraca.find((x) => x.id === 'estado') || { entradas: [], desconhecidos: {} };
 const urlCatraca = () => location.origin + '/api/catraca/' + (catracaCfg().token || '');
 const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1716,6 +1748,7 @@ function avisoLiberacao() {
     new Date(l.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '. Peça para ela olhar para o leitor.</span><button class="btn peq" data-act="cat-liberar-cancelar">Cancelar</button></div>';
 }
 function blocoCatraca() {
+  if (!temCatraca()) return '';
   const cfg = catracaCfg();
   let h = '<section class="painel" style="margin-top:16px;max-width:760px"><header><h2>Catraca (Control iD)</h2>' + (cfg.ativo ? '<small>' + (catracaEstado().ultimoContato ? 'último contato: ' + quando(catracaEstado().ultimoContato) : 'aguardando o aparelho') + '</small>' : '') + '</header>';
   if (!cfg.ativo) {
@@ -1874,7 +1907,7 @@ function modalCatracaId(a) {
 }
 
 /* ---------- Ficha de matrícula ---------- */
-function linkFicha() { return FICHA_URL; }
+function linkFicha() { return FICHA_URL + (UNIDADE === 'icarai' ? '' : '?u=' + UNIDADE); }
 function blocoFicha() {
   const ct = (S.config && S.config.ct) || {};
   const link = linkFicha();
@@ -2654,6 +2687,7 @@ const FORMS = {
 
 /* ================= Ações ================= */
 const ACOES = {
+  unidade(ds) { trocarUnidade(ds.v); },
   nav(ds) { UI.view = ds.v; if (ds.tab) { if (ds.v === 'crm') UI.tabCrm = ds.tab; if (ds.v === 'financeiro') UI.tabFin = ds.tab; } render(); window.scrollTo(0, 0); },
   ui(ds) { UI[ds.k] = ds.val; render(); },
   'abrir-aluno'(ds) { UI.view = 'aluno'; UI.alunoId = ds.id; render(); window.scrollTo(0, 0); },

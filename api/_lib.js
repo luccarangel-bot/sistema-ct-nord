@@ -124,7 +124,12 @@ export async function banco(cmds) {
   }
 }
 export const um = async (...cmd) => (await banco([cmd]))[0];
-export const chaveCol = (c) => P + 'c:' + c;
+// Unidades do CT. Icaraí usa as chaves de sempre (dados antigos continuam no lugar);
+// as outras ficam separadas em ct:u:<unidade>:...
+export const UNIDADES = { icarai: 'Icaraí', centro: 'Centro' };
+export const unidadeDe = (req) => { const u = String((req && req.query && req.query.u) || 'icarai'); return UNIDADES[u] ? u : 'icarai'; };
+const PU = (u) => (!u || u === 'icarai' ? P : P + 'u:' + u + ':');
+export const chaveCol = (c, u) => PU(u) + 'c:' + c;
 export const parHash = (arr) => { const o = {}; for (let i = 0; i < (arr || []).length; i += 2) o[arr[i]] = arr[i + 1]; return o; };
 
 /* ---------- Erros e respostas ---------- */
@@ -273,7 +278,8 @@ async function migrar() {
     if (args.length) await banco([['HSET', chaveCol(col), ...args], ['INCR', P + 'rev']]);
   }
 }
-export async function semear() {
+export async function semear(u) {
+  if (u && u !== 'icarai') return semearUnidade(u);
   const ok = await um('SET', P + 'semeado', new Date().toISOString(), 'NX');
   if (!ok) return migrar();
   const cmds = [];
@@ -287,5 +293,13 @@ export async function semear() {
   // Banco novo já nasce com tudo: marca as atualizações como feitas.
   await banco(MIGRACOES.map(([nome]) => ['SET', P + 'mig:' + nome, new Date().toISOString(), 'NX']));
 }
-export async function bumpRev() { return um('INCR', P + 'rev'); }
+// Unidade nova começa vazia: só o nome do CT (planos, turmas e contas são cadastrados nela).
+async function semearUnidade(u) {
+  const ok = await um('SET', PU(u) + 'semeado', new Date().toISOString(), 'NX');
+  if (!ok) return;
+  const config = { id: 'geral', ct: { nome: 'CT NORD ' + UNIDADES[u], whatsapp: '' } };
+  await banco([['HSET', chaveCol('config', u), 'geral', JSON.stringify(config)], ['INCR', PU(u) + 'rev']]);
+}
+export async function bumpRev(u) { return um('INCR', PU(u) + 'rev'); }
+export const chaveRev = (u) => PU(u) + 'rev';
 export const CHAVES = { usuarios: P + 'usuarios', rev: P + 'rev' };
