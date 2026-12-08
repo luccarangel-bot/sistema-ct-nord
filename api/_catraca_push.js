@@ -7,11 +7,11 @@ import { banco, chaveCol, parHash } from './_lib.js';
 // O estado do Push fica em catraca/push; a fila de cadastros em catrafila (um registro por pedido);
 // as fotos em fotos/<alunoId> (base64, fora da carga geral do sistema).
 
-// Segundos entre as consultas do leitor: a cada 10 s das 6h às 23h (foto nova chega em até 10 s);
+// Segundos entre as consultas do leitor: a cada 10 s das 6h à meia-noite (foto nova chega em até 10 s);
 // de madrugada, sem nada na fila, a cada 1 h (o banco pode "dormir"). A consulta à toa só lê (não grava nada).
 const PERIODO_TRABALHO = 10;     // há rosto/remoção na fila
 const PERIODO_DIA = 10;          // sem nada a fazer
-const PERIODO_NOITE = 3600;      // sem nada a fazer, das 23h às 6h (1 h)
+const PERIODO_NOITE = 3600;      // sem nada a fazer, da meia-noite às 6h (1 h)
 const REENVIO_MS = 2 * 60000;
 const LER_USUARIOS_MS = 60 * 60000;
 const horaSP = () => new Date(Date.now() - 3 * 3600000).getUTCHours();
@@ -64,7 +64,7 @@ export async function pushGet(q, cfg) {
   const lerAntes = item && item.tipo === 'cadastrar' && (item.etapa || 'usuario') === 'usuario' && !((pessoaDe(item) || {}).catracaId)
     && (!st.usuariosEm || Date.now() - Date.parse(st.usuariosEm) > REENVIO_MS);
   // Ritmo das consultas: rápido só enquanto há trabalho. Muda antes de qualquer outra coisa.
-  const h = horaSP(); const quer = fila.length ? PERIODO_TRABALHO : h >= 23 || h < 6 ? PERIODO_NOITE : PERIODO_DIA;
+  const h = horaSP(); const quer = fila.length ? PERIODO_TRABALHO : h < 6 ? PERIODO_NOITE : PERIODO_DIA;
   const periodoPendente = st.pendente && st.pendente.tipo === 'periodo' && Date.now() - Date.parse(st.pendente.em) < REENVIO_MS;
   if (st.periodo !== quer && !periodoPendente) {
     st.pendente = { uuid, tipo: 'periodo', valor: quer, em: agora() }; salvarSt();
