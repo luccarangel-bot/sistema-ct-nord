@@ -56,20 +56,30 @@ export async function pushGet(q, cfg) {
   if (!st.visto || Date.now() - Date.parse(st.visto) > 10 * 60000) { st.visto = agora(); st.deviceId = String(q.deviceId || st.deviceId || ''); salvarSt(); }
 
   let resp = null;
+  // Envio que o leitor recebeu 3 vezes e nunca respondeu: vira erro (antes ficava "enviando" para sempre).
+  const ETAPA = { usuario: 'criar a pessoa', grupo: 'dar acesso', foto: 'cadastrar o rosto' };
+  const travados = filaTodos.filter((i) => i.status === 'enviado' && (i.tentativas || 0) >= 3 && Date.now() - Date.parse(i.atualizadoEm || 0) > REENVIO_MS);
+  for (const i of travados) {
+    Object.assign(i, { status: 'erro', atualizadoEm: agora(), erro: 'O leitor não respondeu ao pedido para ' + (ETAPA[i.etapa] || 'remover') + ' (3 tentativas). Confira se ele está ligado e conectado e toque em "Tentar de novo".' });
+    cmds.push(['HSET', chaveCol('catrafila'), i.id, JSON.stringify(i)]);
+  }
+  if (travados.length) cmds.push(['INCR', 'ct:rev']);
   const fila = filaTodos.filter((i) => i.status === 'pendente' || (i.status === 'enviado' && Date.now() - Date.parse(i.atualizadoEm || 0) > REENVIO_MS && (i.tentativas || 0) < 3))
     .sort((a, b) => String(a.criadoEm).localeCompare(String(b.criadoEm)));
   const item = fila[0];
   // Antes de criar uma pessoa nova no leitor, a lista de pessoas dele precisa ser recente (até 2 min),
   // para o ID novo não coincidir com alguém cadastrado direto no leitor.
+  // Se o leitor não devolver a lista 3 vezes seguidas, segue assim mesmo (com o maior ID conhecido), para não travar a fila.
   const lerAntes = item && item.tipo === 'cadastrar' && (item.etapa || 'usuario') === 'usuario' && !((pessoaDe(item) || {}).catracaId)
-    && (!st.usuariosEm || Date.now() - Date.parse(st.usuariosEm) > REENVIO_MS);
+    && (!st.usuariosEm || Date.now() - Date.parse(st.usuariosEm) > REENVIO_MS) && (st.leiturasSemResposta || 0) < 3;
   // Ritmo das consultas: rápido só enquanto há trabalho. Muda antes de qualquer outra coisa.
   const h = horaSP(); const quer = fila.length ? PERIODO_TRABALHO : h < 6 ? PERIODO_NOITE : PERIODO_DIA;
   const periodoPendente = st.pendente && st.pendente.tipo === 'periodo' && Date.now() - Date.parse(st.pendente.em) < REENVIO_MS;
   if (st.periodo !== quer && !periodoPendente) {
     st.pendente = { uuid, tipo: 'periodo', valor: quer, em: agora() }; salvarSt();
     resp = comando(cfg, 'set_configuration', { push_server: { push_request_period: String(quer) } });
-  } else if (!st.usuariosEm || lerAntes) {
+  } else if ((!st.usuariosEm && (st.leiturasSemResposta || 0) < 3) || lerAntes) {
+    st.leiturasSemResposta = (st.leiturasSemResposta || 0) + 1;
     st.pendente = { uuid, tipo: 'usuarios' }; salvarSt();
     resp = comando(cfg, 'load_objects', { object: 'users', fields: ['id', 'name', 'image_timestamp'] });
   } else if (item) {
@@ -100,7 +110,10 @@ export async function pushGet(q, cfg) {
     }
     cmds.push(['HSET', chaveCol('catrafila'), n.id, JSON.stringify(n)]);
     if (n.status !== 'enviado') cmds.push(['INCR', 'ct:rev']);
-  } else if (!st.usuariosEm || Date.now() - Date.parse(st.usuariosEm) > LER_USUARIOS_MS) {
+  } else if ((!st.usuariosEm || Date.now() - Date.parse(st.usuariosEm) > LER_USUARIOS_MS)
+    && ((st.leiturasSemResposta || 0) < 3 || Date.now() - Date.parse(st.leituraEm || 0) > LER_USUARIOS_MS)) {
+    // Se o leitor não devolve a lista, tenta de novo só depois de 1 h (e não a cada consulta).
+    st.leiturasSemResposta = (st.leiturasSemResposta || 0) + 1; st.leituraEm = agora();
     st.pendente = { uuid, tipo: 'usuarios' }; salvarSt();
     resp = comando(cfg, 'load_objects', { object: 'users', fields: ['id', 'name', 'image_timestamp'] });
   } else if (!st.gruposEm) {
@@ -142,7 +155,7 @@ export async function pushResult(q, body) {
     const p = st.pendente; st.pendente = null;
     if (!erro && p.tipo === 'usuarios' && resp && Array.isArray(resp.users)) {
       st.usuarios = resp.users.slice(0, 3000).map((u) => ({ id: u.id, nome: String(u.name || '').slice(0, 80), foto: Number(u.image_timestamp) > 0 }));
-      st.usuariosEm = agora();
+      st.usuariosEm = agora(); st.leiturasSemResposta = 0;
     } else if (!erro && p.tipo === 'grupos' && resp) {
       const cont = {}; (resp.user_groups || []).forEach((g) => { cont[g.group_id] = (cont[g.group_id] || 0) + 1; });
       const mais = Object.entries(cont).sort((a, b) => b[1] - a[1])[0];

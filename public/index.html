@@ -979,7 +979,7 @@ function linhaCatracaProf(p) {
   const sit = p.ativo === false && p.catracaId ? 'inativo(a): barrado(a) na catraca' : situacaoRosto(p);
   return '<p class="prof-cat" style="margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)"><b>Catraca</b> · ' +
     (p.catracaId ? pill(p.ativo === false ? 'bad' : 'ok', p.ativo === false ? 'Barrado' : 'Entra') + ' ' : '') + '<small' + (ir && ir.status === 'erro' ? ' class="neg"' : '') + '>' + esc(sit) + '</small><br>' +
-    '<button class="btn peq pri" data-act="cat-rosto" data-id="' + p.id + '">' + (p.catracaId ? 'Trocar foto do rosto' : 'Cadastrar rosto') + '</button> ' +
+    '<button class="btn peq pri" data-act="cat-rosto" data-id="' + p.id + '">' + (p.catracaId ? 'Trocar foto do rosto' : 'Cadastrar rosto') + '</button>' + btnReenviar(p.id) + ' ' +
     (p.catracaId ? '<button class="btn peq perigo" data-act="cat-remover-leitor" data-id="' + p.id + '">Remover do leitor</button>' : '') + '</p>';
 }
 
@@ -1766,6 +1766,7 @@ function blocoCatraca() {
     '<small>Use no iDFace em Modo Online (Pro). Quem tiver este endereço consegue falar com a catraca: não divulgue.</small></div>';
   const filaErro = S.catrafila.filter((i) => i.status === 'erro').length, filaPend = S.catrafila.filter((i) => ['pendente', 'enviado'].includes(i.status)).length;
   h += '<div class="aviso" style="margin:14px 0 0"><b>Cadastro de rostos pelo sistema:</b> ' + (pushAtivo() ? 'leitor conectado (último contato ' + quando(pe.visto) + ')' + (pe.usuarios ? ' · ' + pe.usuarios.length + ' pessoa(s) no leitor' : '') : pe && pe.visto ? 'leitor sem contato desde ' + quando(pe.visto) : 'ainda não ligado no leitor (modo Push)') +
+    (pe && pe.ultimoResultado && pe.ultimoResultado.erro ? ' · último erro do leitor (' + quando(pe.ultimoResultado.em) + '): ' + esc(pe.ultimoResultado.erro) : '') +
     (filaPend ? ' · ' + filaPend + ' envio(s) na fila' : '') + (filaErro ? ' · <b>' + filaErro + ' com erro</b> (veja no perfil do aluno ou no cartão do professor)' : '') + '</div>';
   h += '<form data-form="cat-cfg" style="display:flex;flex-direction:column;gap:14px;margin-top:14px"><div class="linha2">' +
     campo('Como o aparelho abre a catraca', sel('cat-acao', 'acao', opt('sec_box', 'Módulo SecBox', (cfg.acao || 'sec_box') === 'sec_box') + opt('door', 'Relé do próprio aparelho', cfg.acao === 'door') + opt('catra', 'Catraca Control iD (iDBlock)', cfg.acao === 'catra'))) +
@@ -1814,7 +1815,23 @@ function situacaoRosto(a) {
   if (i.tipo === 'remover') return i.status === 'ok' ? 'removido do leitor' : i.status === 'erro' ? 'erro ao remover: ' + i.erro : 'removendo do leitor…';
   if (i.status === 'ok') return 'rosto cadastrado no leitor em ' + fData(String(i.atualizadoEm).slice(0, 10)) + ' (ID ' + (i.catracaId || a.catracaId) + ')';
   if (i.status === 'erro') return 'erro: ' + i.erro;
-  return 'enviando ao leitor… (' + ({ usuario: 'criando a pessoa', grupo: 'dando acesso', foto: 'cadastrando o rosto' }[i.etapa] || 'na fila: o leitor busca em até 10 segundos; de madrugada, até 1 h') + ')';
+  const pe = pushEstado();
+  if (!pushAtivo()) return 'aguardando o leitor: ele está sem contato com o sistema' + (pe && pe.visto ? ' desde ' + quando(pe.visto) : ' (modo Push ainda não ligado)') + '. A foto vai assim que ele se conectar.';
+  const antes = S.catrafila.filter((x) => ['pendente', 'enviado'].includes(x.status) && String(x.criadoEm) < String(i.criadoEm)).length;
+  return 'enviando ao leitor… (' + ({ usuario: 'criando a pessoa', grupo: 'dando acesso', foto: 'cadastrando o rosto' }[i.etapa] || 'na fila: o leitor busca em até 10 segundos; de madrugada, até 1 h') + ')' +
+    ((i.tentativas || 0) > 1 ? ' · tentativa ' + i.tentativas + ' de 3' : '') + (antes ? ' · ' + antes + ' envio(s) antes deste' : '');
+}
+// Coloca o cadastro do rosto na fila do leitor. Pedidos antigos da mesma pessoa que não terminaram saem da fila
+// (a foto nova substitui; assim um envio travado não segura o novo).
+async function pedirCadastroRosto(id) {
+  const k = Object.keys(chaveFila(id))[0];
+  for (const x of S.catrafila.filter((x) => x.tipo === 'cadastrar' && x[k] === id && x.status !== 'ok')) await remover('catrafila', x.id);
+  return salvar('catrafila', { id: novoId('cq'), tipo: 'cadastrar', ...chaveFila(id), etapa: 'usuario', status: 'pendente', criadoEm: new Date().toISOString() });
+}
+// Botão "Tentar de novo" quando o envio deu erro (usa a mesma foto, que continua guardada).
+function btnReenviar(id) {
+  const i = filaDoAluno(id);
+  return i && i.tipo === 'cadastrar' && i.status === 'erro' ? ' <button class="btn peq" data-act="cat-reenviar" data-id="' + id + '">Tentar de novo</button>' : '';
 }
 let cameraStream = null;
 function pararCamera() { if (cameraStream) { cameraStream.getTracks().forEach((t) => t.stop()); cameraStream = null; } }
@@ -1884,7 +1901,7 @@ function linhaCatracaResp(a) {
   const g = regraResp(r); const ir = filaDoAluno(r.id); const outros = g.xs.filter((x) => x.id !== a.id);
   return '<br><small>Catraca: ' + (r.catracaId ? pill(g.ok ? 'ok' : 'bad', g.ok ? 'Entra' : 'Barrado') + ' ' : '') + '<span' + (ir && ir.status === 'erro' ? ' class="neg"' : '') + '>' + esc(situacaoRosto(r)) + '</span>' +
     (outros.length ? ' · também responsável por ' + outros.map((x) => esc(x.nome.split(' ')[0])).join(', ') : '') + '</small><br>' +
-    '<button class="btn peq" data-act="resp-rosto" data-id="' + a.id + '">' + (r.catracaId ? 'Trocar foto do responsável' : 'Cadastrar rosto do responsável') + '</button> ' +
+    '<button class="btn peq" data-act="resp-rosto" data-id="' + a.id + '">' + (r.catracaId ? 'Trocar foto do responsável' : 'Cadastrar rosto do responsável') + '</button>' + btnReenviar(r.id) + ' ' +
     (r.catracaId ? '<button class="btn peq perigo" data-act="cat-remover-leitor" data-id="' + r.id + '">Remover responsável do leitor</button>' : '');
 }
 // Linha "Catraca" no perfil do aluno.
@@ -1895,7 +1912,7 @@ function linhaCatracaAluno(a) {
   if (r.pass) h += '<br>' + (a.passLiberadoEm === HOJE ? '<button class="btn peq" data-act="cat-pass" data-id="' + a.id + '" data-v="0">Desfazer liberação de hoje</button>' : '<button class="btn peq pri" data-act="cat-pass" data-id="' + a.id + '" data-v="1">Liberar entrada de hoje</button>');
   const ir = filaDoAluno(a.id);
   h += '<br><small' + (ir && ir.status === 'erro' ? ' class="neg"' : '') + '>' + esc(situacaoRosto(a)) + '</small><br>' +
-    '<button class="btn peq pri" data-act="cat-rosto" data-id="' + a.id + '">' + (a.catracaId ? 'Trocar foto do rosto' : 'Cadastrar rosto') + '</button> ' +
+    '<button class="btn peq pri" data-act="cat-rosto" data-id="' + a.id + '">' + (a.catracaId ? 'Trocar foto do rosto' : 'Cadastrar rosto') + '</button>' + btnReenviar(a.id) + ' ' +
     (a.catracaId ? '<button class="btn peq perigo" data-act="cat-remover-leitor" data-id="' + a.id + '">Remover do leitor</button>' : '') +
     '<br><button class="btn link peq" style="padding:0" data-act="cat-id" data-id="' + a.id + '">' + (a.catracaId ? 'Trocar ou desligar o rosto (pelo ID)' : 'Ligar a um rosto que já está no leitor (pelo ID)') + '</button>';
   return h + '</dd>';
@@ -2036,7 +2053,7 @@ async function responsavelDaFicha(d, a) {
       if (j.foto && j.foto.jpg) {
         await salvar('responsaveis', { ...respPorId(r.id), biometria: { autorizado: true, em: d.rbio, origem: 'ficha' } });
         await API.req('POST', '/api/dados', { col: 'fotos', id: r.id, doc: { id: r.id, jpg: j.foto.jpg, em: new Date().toISOString(), daFicha: true } });
-        await salvar('catrafila', { id: novoId('cq'), tipo: 'cadastrar', respId: r.id, etapa: 'usuario', status: 'pendente', criadoEm: new Date().toISOString() });
+        await pedirCadastroRosto(r.id);
       }
     }
   } catch (e) { tratarErro(e); }
@@ -2048,7 +2065,7 @@ async function usarSelfieDaFicha(fichaId, a) {
     const j = await API.req('GET', '/api/dados?foto=' + encodeURIComponent(fichaId));
     if (j.foto && j.foto.jpg && biometriaOk(a)) {
       await API.req('POST', '/api/dados', { col: 'fotos', id: a.id, doc: { id: a.id, jpg: j.foto.jpg, em: new Date().toISOString(), daFicha: true } });
-      await salvar('catrafila', { id: novoId('cq'), tipo: 'cadastrar', alunoId: a.id, etapa: 'usuario', status: 'pendente', criadoEm: new Date().toISOString() });
+      await pedirCadastroRosto(a.id);
     }
     await API.req('DELETE', '/api/dados?col=fotos&id=' + encodeURIComponent(fichaId));
   } catch (e) { tratarErro(e); }
@@ -2732,6 +2749,11 @@ const ACOES = {
     toast(ds.v === '1' ? 'Entrada de hoje liberada para ' + a.nome.split(' ')[0] + '.' : 'Liberação de hoje desfeita.');
   },
   'cat-id'(ds) { const a = alunoPorId(ds.id); if (a) modalCatracaId(a); },
+  async 'cat-reenviar'(ds) {
+    const a = pessoaPorId(ds.id); if (!a) return;
+    await pedirCadastroRosto(a.id);
+    toast(pushAtivo() ? 'Enviando de novo. O leitor recebe em até 10 segundos.' : 'Na fila. O leitor está sem contato com o sistema: a foto vai assim que ele se conectar.');
+  },
   'cat-rosto'(ds) { const a = pessoaPorId(ds.id); if (a) abrirFotoRosto(a); },
   async 'resp-rosto'(ds) {
     const a = alunoPorId(ds.id); if (!a) return;
@@ -2768,7 +2790,7 @@ const ACOES = {
     // A foto vai direto ao servidor: as fotos não ficam carregadas na página (seriam pesadas).
     try { const r = await API.req('POST', '/api/dados', { col: 'fotos', id: a.id, doc: { id: a.id, jpg, em: new Date().toISOString() } }); acompanharRev(r.rev); }
     catch (e) { tratarErro(e); return; }
-    await salvar('catrafila', { id: novoId('cq'), tipo: 'cadastrar', ...chaveFila(a.id), etapa: 'usuario', status: 'pendente', criadoEm: new Date().toISOString() });
+    await pedirCadastroRosto(a.id);
     toast(pushAtivo() ? 'Foto salva. O leitor recebe em até 10 segundos (de madrugada, da meia-noite às 6h, até 1 hora). Até lá, use "Liberar catraca" se precisar.' : 'Foto salva. Ela vai para o leitor assim que ele estiver conectado ao sistema (modo Push).');
   },
   'cat-remover-leitor'(ds) {
