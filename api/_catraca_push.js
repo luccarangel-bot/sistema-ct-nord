@@ -110,6 +110,8 @@ export async function pushGet(q, cfg) {
     }
     cmds.push(['HSET', chaveCol('catrafila'), n.id, JSON.stringify(n)]);
     if (n.status !== 'enviado') cmds.push(['INCR', 'ct:rev']);
+    // O leitor pode usar sempre o mesmo uuid: guarda qual pedido foi enviado agora, para ligar a resposta a ele.
+    else if (resp) { st.pendente = { uuid, tipo: 'item', itemId: n.id, em: agora() }; salvarSt(); }
   } else if ((!st.usuariosEm || Date.now() - Date.parse(st.usuariosEm) > LER_USUARIOS_MS)
     && ((st.leiturasSemResposta || 0) < 3 || Date.now() - Date.parse(st.leituraEm || 0) > LER_USUARIOS_MS)) {
     // Se o leitor não devolve a lista, tenta de novo só depois de 1 h (e não a cada consulta).
@@ -134,8 +136,14 @@ export async function pushResult(q, body) {
   const cmds = [['INCR', 'ct:rev']];
   st.ultimoResultado = { em: agora(), endpoint: String(b.endpoint || ''), erro };
 
-  const item = uuid && lista(filaB).find((i) => i.uuid === uuid);
+  // A resposta é do último comando enviado (o leitor executa um por vez). Pelo uuid só como reserva,
+  // pegando o envio mais recente (o leitor pode repetir o mesmo uuid em todos os pedidos).
+  const filaL = lista(filaB);
+  const p0 = st.pendente;
+  const item = p0 && p0.tipo === 'item' && (!uuid || !p0.uuid || p0.uuid === uuid) ? filaL.find((i) => i.id === p0.itemId)
+    : !p0 && uuid ? filaL.filter((i) => i.uuid === uuid && i.status === 'enviado').sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))[0] : null;
   if (item) {
+    st.pendente = null;
     const n = { ...item, atualizadoEm: agora() };
     if (item.tipo === 'remover') Object.assign(n, erro ? { status: 'erro', erro } : { status: 'ok', erro: '' });
     else if (item.etapa === 'usuario') {

@@ -1799,7 +1799,8 @@ function blocoCatraca() {
 /* ---------- Cadastro do rosto pelo sistema (leitor em modo Push) ---------- */
 const pushEstado = () => S.catraca.find((x) => x.id === 'push') || null;
 // O leitor consulta a cada 10 s (de madrugada, a cada 1 h); o último contato é gravado a cada 10 min.
-const pushAtivo = () => { const p = pushEstado(); return !!(p && p.visto && Date.now() - Date.parse(p.visto) < 75 * 60000); };
+// De dia (consulta a cada 10 s) 20 min sem contato já indica leitor desconectado; de madrugada (1 h), 75 min.
+const pushAtivo = () => { const p = pushEstado(); const h = new Date(Date.now() - 3 * 3600000).getUTCHours(); return !!(p && p.visto && Date.now() - Date.parse(p.visto) < (h >= 7 ? 20 : 75) * 60000); };
 // Pessoa com rosto no leitor: aluno ou professor (mesmo fluxo de foto, fila e autorização).
 const membroPorId = (id) => S.equipe.find((p) => p.id === id);
 const respPorId = (id) => S.responsaveis.find((p) => p.id === id);
