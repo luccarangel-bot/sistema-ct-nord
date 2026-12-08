@@ -7,11 +7,11 @@ import { banco, chaveCol, parHash } from './_lib.js';
 // O estado do Push fica em catraca/push; a fila de cadastros em catrafila (um registro por pedido);
 // as fotos em fotos/<alunoId> (base64, fora da carga geral do sistema).
 
-// Segundos entre as consultas do leitor. Sem cadastro para enviar, consulta a cada 1 min (foto nova chega
-// ao leitor em até 1 min); com cadastro na fila, a cada 10 s. A consulta à toa só lê (não grava nada).
+// Segundos entre as consultas do leitor: a cada 10 s, sempre (foto nova chega ao leitor em até 10 s).
+// A consulta à toa só lê (não grava nada).
 const PERIODO_TRABALHO = 10;     // há rosto/remoção na fila
-const PERIODO_DIA = 60;          // sem nada a fazer (1 min)
-const PERIODO_NOITE = 60;        // de madrugada também (1 min)
+const PERIODO_DIA = 10;          // sem nada a fazer
+const PERIODO_NOITE = 10;        // de madrugada também
 const REENVIO_MS = 2 * 60000;
 const LER_USUARIOS_MS = 60 * 60000;
 const horaSP = () => new Date(Date.now() - 3 * 3600000).getUTCHours();
@@ -52,7 +52,7 @@ export async function pushGet(q, cfg) {
   const uuid = String(q.uuid || crypto.randomUUID());
   const cmds = [];
   const salvarSt = () => cmds.push(['HSET', chaveCol('catraca'), 'push', JSON.stringify(st)]);
-  // Marca o contato no máximo a cada 10 min (para a consulta de 1 em 1 min não gravar no banco).
+  // Marca o contato no máximo a cada 10 min (para a consulta de 10 em 10 s não gravar no banco).
   if (!st.visto || Date.now() - Date.parse(st.visto) > 10 * 60000) { st.visto = agora(); st.deviceId = String(q.deviceId || st.deviceId || ''); salvarSt(); }
 
   let resp = null;
