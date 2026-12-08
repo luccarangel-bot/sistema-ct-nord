@@ -294,11 +294,22 @@ export async function semear(u) {
   await banco(MIGRACOES.map(([nome]) => ['SET', P + 'mig:' + nome, new Date().toISOString(), 'NX']));
 }
 // Unidade nova começa vazia: só o nome do CT (planos, turmas e contas são cadastrados nela).
+const unidadesProntas = new Set();
 async function semearUnidade(u) {
+  if (unidadesProntas.has(u)) return;
   const ok = await um('SET', PU(u) + 'semeado', new Date().toISOString(), 'NX');
-  if (!ok) return;
-  const config = { id: 'geral', ct: { nome: 'CT NORD ' + UNIDADES[u], whatsapp: '' } };
-  await banco([['HSET', chaveCol('config', u), 'geral', JSON.stringify(config)], ['INCR', PU(u) + 'rev']]);
+  if (ok) {
+    const config = { id: 'geral', ct: { nome: 'CT NORD ' + UNIDADES[u], whatsapp: '' } };
+    await banco([['HSET', chaveCol('config', u), 'geral', JSON.stringify(config)], ['INCR', PU(u) + 'rev']]);
+  }
+  // Uma vez só: copia os planos de Icaraí (os que a unidade ainda não tem; os dela não são alterados).
+  if (await um('SET', PU(u) + 'mig:planos-icarai', new Date().toISOString(), 'NX')) {
+    const [ic, ce] = await banco([['HGETALL', chaveCol('planos')], ['HGETALL', chaveCol('planos', u)]]);
+    const tem = parHash(ce); const args = [];
+    for (const [id, v] of Object.entries(parHash(ic))) if (!tem[id]) args.push(id, v);
+    if (args.length) await banco([['HSET', chaveCol('planos', u), ...args], ['INCR', PU(u) + 'rev']]);
+  }
+  unidadesProntas.add(u);
 }
 export async function bumpRev(u) { return um('INCR', PU(u) + 'rev'); }
 export const chaveRev = (u) => PU(u) + 'rev';
