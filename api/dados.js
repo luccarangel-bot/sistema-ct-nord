@@ -1,4 +1,4 @@
-import { rota, exigirLogin, banco, um, chaveCol, parHash, corpo, bumpRev, COLECOES, publico, semear, ErroApi, unidadeDe, chaveRev } from './_lib.js';
+import { rota, exigirLogin, banco, um, chaveCol, parHash, corpo, bumpRev, COLECOES, publico, semear, ErroApi, unidadeDe, chaveRev, podeUnidade } from './_lib.js';
 
 const ID_OK = /^[A-Za-z0-9_.:-]{1,80}$/;
 const MAX_DOC = 200 * 1024;
@@ -16,6 +16,11 @@ export default rota(['GET', 'POST', 'DELETE'], async (req, res) => {
     return res.status(200).json({ rev: Number(rev || 0) });
   }
   const usuario = await exigirLogin(req);
+  // Login sem acesso a esta unidade: avisa quais pode abrir (a página troca sozinha).
+  if (!podeUnidade(usuario, u)) {
+    if (req.method === 'GET' && !req.query.foto) return res.status(200).json({ semUnidade: true, usuario: publico(usuario) });
+    throw new ErroApi(403, 'Seu acesso não inclui esta unidade.');
+  }
   // Recepção, professor e atendente só veem as telas próprias (api/experimental): nada de financeiro etc.
   if (['recepcao', 'professor', 'atendente'].includes(usuario.papel)) {
     if (req.method === 'GET' && !req.query.foto) return res.status(200).json({ restrito: true, usuario: publico(usuario) });

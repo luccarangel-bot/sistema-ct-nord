@@ -239,7 +239,10 @@ export async function exigirLogin(req, opts = {}) {
   if (opts.admin && u.papel !== 'admin') throw new ErroApi(403, 'Só administradores podem fazer isso.');
   return u;
 }
-export const publico = (u) => ({ email: u.email, nome: u.nome, papel: u.papel, criadoEm: u.criadoEm, ...(u.semLogin ? { semLogin: true } : {}) });
+// Unidades que o login pode abrir (sem a lista = todas). Administrador sempre vê todas.
+export const unidadesDe = (u) => (u.papel === 'admin' || !Array.isArray(u.unidades) || !u.unidades.length ? Object.keys(UNIDADES) : u.unidades.filter((x) => UNIDADES[x]));
+export const podeUnidade = (u, unid) => unidadesDe(u).includes(unid);
+export const publico = (u) => ({ email: u.email, nome: u.nome, papel: u.papel, criadoEm: u.criadoEm, unidades: unidadesDe(u), ...(u.semLogin ? { semLogin: true } : {}) });
 export const normEmail = (e) => String(e || '').trim().toLowerCase();
 
 /* ---------- Primeiro acesso e dados iniciais ---------- */

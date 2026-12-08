@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { rota, corpo, ip, limitar, banco, chaveCol, parHash, bumpRev, semear, exigirLogin, ErroApi, unidadeDe, UNIDADES } from './_lib.js';
+import { rota, corpo, ip, limitar, banco, chaveCol, parHash, bumpRev, semear, exigirLogin, ErroApi, unidadeDe, UNIDADES, podeUnidade } from './_lib.js';
 
 // Aulas experimentais.
 // Público (link que a atendente manda para o interessado):
@@ -9,6 +9,9 @@ import { rota, corpo, ip, limitar, banco, chaveCol, parHash, bumpRev, semear, ex
 //   GET  ?acao=lista&u=   → aulas experimentais dos últimos 14 dias e dos próximos 30 (todos os papéis)
 //   POST ?acao=presenca&u= {id, presenca: 'sim'|'nao'|''} → marca se compareceu (professor, equipe, admin)
 //   GET  ?acao=alunos&u=  → alunos com situação ativo/inativo (recepção, equipe, admin)
+//   GET  ?acao=meus-alunos&u= → alunos do professor logado
+// O professor só vê as experimentais dos horários dele e os alunos dele: o login fica ligado ao cadastro
+// do professor (campo "login" em professores) e as turmas dele são as que têm o nome dele como professor.
 const DIAS_FRENTE = 21;
 const ORIGENS = ['Instagram', 'Indicação', 'Google', 'WhatsApp', 'Passou na frente', 'Wellhub / TotalPass', 'Outro'];
 export const PAPEIS = ['admin', 'equipe', 'recepcao', 'professor', 'atendente'];
@@ -22,6 +25,16 @@ const horaSP = () => agoraSP().toISOString().slice(11, 16);
 const addDias = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const diaSemana = (d) => new Date(d + 'T12:00:00Z').getUTCDay();
 const soDig = (s) => String(s || '').replace(/\D/g, '');
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+// Turma é do professor se o campo "Professor" dela tem o nome dele (ou só o primeiro nome; aceita "Yury e Lucas").
+const turmaDoProf = (t, p) => { const nomes = String(t.professor || '').split(/\s*(?:,|\/|&|\be\b)\s*/).map(norm).filter(Boolean); const n = norm(p.nome); return nomes.some((x) => x === n || x === n.split(' ')[0]); };
+async function escopoProf(eu, u) {
+  const [pB, tB] = await banco([['HGETALL', chaveCol('professores', u)], ['HGETALL', chaveCol('turmas', u)]]);
+  const profs = lista(pB).filter((p) => norm(p.login) === norm(eu.email));
+  const turmas = lista(tB);
+  const minhas = turmas.filter((t) => profs.some((p) => turmaDoProf(t, p)));
+  return { profIds: new Set(profs.map((p) => p.id)), turmaIds: new Set(minhas.map((t) => t.id)), turmas, ligado: profs.length > 0, nomesTurmas: minhas.map((t) => t.inicio + ' ' + t.nome) };
+}
 
 export default rota(['GET', 'POST'], async (req, res) => {
   const u = unidadeDe(req);
@@ -74,12 +87,14 @@ export default rota(['GET', 'POST'], async (req, res) => {
   // A partir daqui, só com login.
   const eu = await exigirLogin(req);
   const papel = PAPEIS.includes(eu.papel) ? eu.papel : 'equipe';
+  if (!podeUnidade(eu, u)) throw new ErroApi(403, 'Seu acesso não inclui a unidade ' + UNIDADES[u] + '.');
+  const esc = papel === 'professor' ? await escopoProf(eu, u) : null;
 
   if (acao === 'lista' && req.method === 'GET') {
     const [leadsB, turmasB] = await banco([['HGETALL', chaveCol('leads', u)], ['HGETALL', chaveCol('turmas', u)]]);
     const turmas = lista(turmasB);
     const de = addDias(hojeSP(), -14), ate = addDias(hojeSP(), 30);
-    const itens = lista(leadsB).filter((l) => l.dataExperimental && l.dataExperimental >= de && l.dataExperimental <= ate && l.etapa !== 'perdido')
+    const itens = lista(leadsB).filter((l) => l.dataExperimental && l.dataExperimental >= de && l.dataExperimental <= ate && l.etapa !== 'perdido' && (!esc || esc.turmaIds.has(l.turmaExp)))
       .map((l) => {
         const t = turmas.find((x) => x.id === l.turmaExp);
         return {
@@ -88,7 +103,7 @@ export default rota(['GET', 'POST'], async (req, res) => {
           ...(papel === 'professor' ? {} : { telefone: l.telefone || '', obs: l.obs || '' }),
         };
       });
-    return res.status(200).json({ itens, papel });
+    return res.status(200).json({ itens, papel, ...(esc ? { ligado: esc.ligado, turmas: esc.nomesTurmas } : {}) });
   }
 
   if (acao === 'presenca' && req.method === 'POST') {
@@ -99,6 +114,7 @@ export default rota(['GET', 'POST'], async (req, res) => {
     const [bruto] = await banco([['HGET', chaveCol('leads', u), id]]);
     if (!bruto) throw new ErroApi(404, 'Aula experimental não encontrada.');
     const l = JSON.parse(bruto);
+    if (esc && !esc.turmaIds.has(l.turmaExp)) throw new ErroApi(403, 'Esta aula experimental não é de um horário seu.');
     if (presenca && l.dataExperimental > hojeSP()) throw new ErroApi(400, 'Só dá para marcar presença no dia da aula ou depois.');
     const n = { ...l, presenca, presencaPor: presenca ? eu.nome : '', presencaEm: presenca ? new Date().toISOString() : '' };
     await banco([['HSET', chaveCol('leads', u), id, JSON.stringify(n)]]);
@@ -124,6 +140,20 @@ export default rota(['GET', 'POST'], async (req, res) => {
       };
     }).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
     return res.status(200).json({ alunos });
+  }
+  if (acao === 'meus-alunos' && req.method === 'GET') {
+    if (!esc) throw new ErroApi(403, 'Só para professores.');
+    const [alB, ctB] = await banco([['HGETALL', chaveCol('alunos', u)], ['HGETALL', chaveCol('contratos', u)]]);
+    const hoje = hojeSP(); const contratos = lista(ctB);
+    const vigente = (c) => !c.cancelado && (c.continuo || (c.fim && c.fim >= hoje));
+    const alunos = lista(alB).filter((a) => (a.modalidades || []).some((m) => esc.profIds.has(m.prof)) || (a.horarios || []).some((h) => esc.turmaIds.has(h)))
+      .map((a) => ({
+        id: a.id, nome: a.nome,
+        mods: (a.modalidades || []).map((m) => m.mod + (m.faixa ? ' · ' + m.faixa : '') + (m.grau ? ' ' + m.grau + 'º grau' : '')),
+        horarios: (a.horarios || []).filter((h) => esc.turmaIds.has(h)).map((h) => { const t = esc.turmas.find((x) => x.id === h); return t ? t.inicio + ' ' + t.nome : ''; }).filter(Boolean),
+        ativo: contratos.some((c) => c.alunoId === a.id && vigente(c)),
+      })).sort((x, y) => (y.ativo - x.ativo) || x.nome.localeCompare(y.nome, 'pt-BR'));
+    return res.status(200).json({ alunos, ligado: esc.ligado, turmas: esc.nomesTurmas });
   }
   throw new ErroApi(400, 'Ação desconhecida.');
 });
