@@ -11,7 +11,8 @@ import { rota, corpo, ip, limitar, banco, chaveCol, parHash, bumpRev, semear, ex
 //   GET  ?acao=alunos&u=  → alunos com situação ativo/inativo (recepção, equipe, admin)
 //   GET  ?acao=meus-alunos&u= → alunos do professor logado
 // O professor só vê as experimentais dos horários dele e os alunos dele: o login fica ligado ao cadastro
-// do professor (campo "login" em professores) e as turmas dele são as que têm o nome dele como professor.
+// do professor (campo "login" em professores). Horários dele = os marcados no cadastro (ou com o nome dele
+// na turma). Alunos dele = os atribuídos a ele na aba Professores (não os horários que o aluno escolheu na ficha).
 const DIAS_FRENTE = 21;
 const ORIGENS = ['Instagram', 'Indicação', 'Google', 'WhatsApp', 'Passou na frente', 'Wellhub / TotalPass', 'Outro'];
 export const PAPEIS = ['admin', 'equipe', 'recepcao', 'professor', 'atendente'];
@@ -32,7 +33,8 @@ async function escopoProf(eu, u) {
   const [pB, tB] = await banco([['HGETALL', chaveCol('professores', u)], ['HGETALL', chaveCol('turmas', u)]]);
   const profs = lista(pB).filter((p) => norm(p.login) === norm(eu.email));
   const turmas = lista(tB);
-  const minhas = turmas.filter((t) => profs.some((p) => turmaDoProf(t, p)));
+  // Horários do professor: os marcados no cadastro dele ("Horários que dá aula") e, como antes, as turmas com o nome dele.
+  const minhas = turmas.filter((t) => profs.some((p) => (p.turmas || []).includes(t.id) || turmaDoProf(t, p)));
   return { profIds: new Set(profs.map((p) => p.id)), turmaIds: new Set(minhas.map((t) => t.id)), turmas, ligado: profs.length > 0, nomesTurmas: minhas.map((t) => t.inicio + ' ' + t.nome) };
 }
 
@@ -146,11 +148,11 @@ export default rota(['GET', 'POST'], async (req, res) => {
     const [alB, ctB] = await banco([['HGETALL', chaveCol('alunos', u)], ['HGETALL', chaveCol('contratos', u)]]);
     const hoje = hojeSP(); const contratos = lista(ctB);
     const vigente = (c) => !c.cancelado && (c.continuo || (c.fim && c.fim >= hoje));
-    const alunos = lista(alB).filter((a) => (a.modalidades || []).some((m) => esc.profIds.has(m.prof)) || (a.horarios || []).some((h) => esc.turmaIds.has(h)))
+    const alunos = lista(alB).filter((a) => (a.modalidades || []).some((m) => esc.profIds.has(m.prof)))
       .map((a) => ({
         id: a.id, nome: a.nome,
-        mods: (a.modalidades || []).map((m) => m.mod + (m.faixa ? ' · ' + m.faixa : '') + (m.grau ? ' ' + m.grau + 'º grau' : '')),
-        horarios: (a.horarios || []).filter((h) => esc.turmaIds.has(h)).map((h) => { const t = esc.turmas.find((x) => x.id === h); return t ? t.inicio + ' ' + t.nome : ''; }).filter(Boolean),
+        mods: (a.modalidades || []).filter((m) => esc.profIds.has(m.prof)).map((m) => m.mod + (m.faixa ? ' · ' + m.faixa : '') + (m.grau ? ' ' + m.grau + 'º grau' : '')),
+        horarios: [],
         ativo: contratos.some((c) => c.alunoId === a.id && vigente(c)),
       })).sort((x, y) => (y.ativo - x.ativo) || x.nome.localeCompare(y.nome, 'pt-BR'));
     return res.status(200).json({ alunos, ligado: esc.ligado, turmas: esc.nomesTurmas });

@@ -988,7 +988,8 @@ function abaProfessores() {
     return '<section class="painel"' + (p.ativo === false ? ' style="opacity:.6"' : '') + '><header><h2>' + esc(p.nome) + '</h2><small>' + ativos + ' aluno(s) ativo(s)</small></header>' +
       '<p class="prof-mods">' + (p.modalidades || []).map((m) => '<span class="pill">' + esc(m) + '</span>').join(' ') + (p.ativo === false ? ' <span class="pill">Inativo</span>' : '') +
       (p.telefone ? ' · ' + waA(p.telefone, 'Olá, ' + p.nome.split(' ')[0] + '!', 'WhatsApp') : '') + '</p>' +
-      '<p class="vazio" style="padding:0 0 8px;font-size:.85rem">' + (p.login ? 'Login no sistema: ' + esc(p.login) : 'Sem login no sistema (Editar → Login no sistema)') + '</p>' +
+      '<p class="vazio" style="padding:0 0 8px;font-size:.85rem">' + (turmasDoProf(p).length ? 'Horários: ' + esc(turmasDoProf(p).map((t) => String(t.inicio).replace(':', 'h') + ' ' + diasTurma(t)).join(' · ')) : 'Sem horários marcados (Editar → Horários que dá aula)') + '<br>' +
+      (p.login ? 'Login no sistema: ' + esc(p.login) : 'Sem login no sistema (Editar → Login no sistema)') + '</p>' +
       (xs.length ? '<ul class="lista">' + xs.map(({ a, m }) => '<li><div class="cresce"><b><button class="btn link" style="padding:0" data-act="abrir-aluno" data-id="' + a.id + '">' + esc(a.nome) + '</button></b>' +
         '<small>' + esc(m.mod) + ' · ' + esc(m.faixa || '') + (alunoAtivo(a) ? '' : ' · inativo') + '</small></div></li>').join('') + '</ul>' : '<p class="vazio">Nenhum aluno atribuído ainda.</p>') +
       linhaCatracaProf(p) +
@@ -1159,6 +1160,17 @@ function modalMembro(p) {
     '<button class="btn" type="button" data-act="fechar-modal">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>');
 }
 
+// Horários (turmas da Agenda) em que o professor dá aula: ele vê as experimentais e os alunos desses horários.
+const turmasDoProf = (p) => S.turmas.filter((t) => (p.turmas || []).includes(t.id)).sort((x, y) => String(x.inicio).localeCompare(String(y.inicio)) || diasTurma(x).localeCompare(diasTurma(y)));
+function camposHorariosProf(p) {
+  const grade = S.turmas.filter((t) => t.ativa !== false || (p.turmas || []).includes(t.id));
+  if (!grade.length) return '<p class="vazio" style="padding:0">Cadastre as turmas na Agenda para escolher os horários deste professor.</p>';
+  return '<div class="campo"><span>Horários que dá aula</span>' + MODALIDADES.map((m) => {
+    const ts = grade.filter((t) => t.modalidade === m).sort((x, y) => String(x.inicio).localeCompare(String(y.inicio)) || diasTurma(x).localeCompare(diasTurma(y)));
+    return ts.length ? '<small style="margin-top:6px">' + esc(m) + '</small><div class="dias-sel">' + ts.map((t) => '<label><input type="checkbox" name="tprof" value="' + esc(t.id) + '"' + ((p.turmas || []).includes(t.id) ? ' checked' : '') + '>' +
+      esc(String(t.inicio || '').replace(':', 'h')) + ' · ' + esc(diasTurma(t)) + (t.nome !== m ? ' · ' + esc(t.nome) : '') + '</label>').join('') + '</div>' : '';
+  }).join('') + '<small>Com o login ligado, o professor vê quem vai fazer aula experimental nesses horários e os alunos que treinam neles.</small></div>';
+}
 const opcoesLoginProf = () => (Array.isArray(EQUIPE) ? EQUIPE : []).filter((u) => u.papel === 'professor').map((u) => '<option value="' + esc(u.email) + '">' + esc(u.nome) + '</option>').join('');
 function modalProf(p) {
   p = p || { modalidades: ['Jiu-jitsu'], ativo: true };
@@ -1168,8 +1180,9 @@ function modalProf(p) {
     campo('Nome *', inp('pf-nome', 'nome', p.nome, 'required placeholder="Ex.: Yury"')) +
     campo('Celular / WhatsApp', inp('pf-tel', 'telefone', p.telefone, 'inputmode="tel" placeholder="(21) 99999-9999"')) +
     campo('Login no sistema (e-mail)', inp('pf-login', 'login', p.login, 'type="email" autocomplete="off" list="pf-logins" placeholder="e-mail do acesso dele"') + '<datalist id="pf-logins">' + opcoesLoginProf() + '</datalist>',
-      'Com o login ligado, o professor vê só os alunos dele e as aulas experimentais dos horários dele (as turmas da Agenda com o nome dele em “Professor”). Crie o acesso em Ajustes → Equipe, com o papel Professor.') +
+      'Com o login ligado, o professor vê só os alunos dele e as aulas experimentais dos horários marcados abaixo. Crie o acesso em Ajustes → Equipe, com o papel Professor.') +
     '<div class="campo"><span>Modalidades que ensina *</span><div class="dias-sel">' + MODALIDADES.map((m) => '<label><input type="checkbox" name="mod" value="' + esc(m) + '"' + ((p.modalidades || []).includes(m) ? ' checked' : '') + '>' + esc(m) + '</label>').join('') + '</div></div>' +
+    camposHorariosProf(p) +
     '<label class="check"><input type="checkbox" name="ativo" id="pf-ativo"' + (p.ativo !== false ? ' checked' : '') + '><span>Professor ativo (aparece para escolher nos alunos e turmas)</span></label>' +
     '<div class="rodape">' + (p.id ? '<button class="btn perigo" type="button" data-act="excluir-prof" data-id="' + p.id + '" style="margin-right:auto">Excluir</button>' : '') +
     '<button class="btn" type="button" data-act="fechar-modal">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>');
@@ -1734,7 +1747,8 @@ function itensExp() {
   const de = addDias(HOJE, -14), ate = addDias(HOJE, 30);
   return S.leads.filter((l) => l.dataExperimental && l.dataExperimental >= de && l.dataExperimental <= ate && l.etapa !== 'perdido').map((l) => {
     const t = S.turmas.find((x) => x.id === l.turmaExp);
-    return { id: l.id, nome: l.nome, interesse: l.interesse, data: l.dataExperimental, hora: l.horaExp || (t && t.inicio) || '', turma: t ? t.nome : '', presenca: l.presenca || '', idade: l.idade || 0, matriculado: l.etapa === 'matriculado', telefone: l.telefone || '', obs: l.obs || '' };
+    const profs = t ? S.professores.filter((p) => (p.turmas || []).includes(t.id)).map((p) => p.nome.split(' ')[0]) : [];
+    return { id: l.id, nome: l.nome, interesse: l.interesse, data: l.dataExperimental, hora: l.horaExp || (t && t.inicio) || '', turma: t ? t.nome + (profs.length ? ' · prof. ' + profs.join(' e ') : t.professor ? ' · prof. ' + t.professor : '') : '', presenca: l.presenca || '', idade: l.idade || 0, matriculado: l.etapa === 'matriculado', telefone: l.telefone || '', obs: l.obs || '' };
   });
 }
 const pillPresenca = (x) => x.matriculado ? pill('ok', 'Matriculado') : x.presenca === 'sim' ? pill('ok', 'Compareceu') : x.presenca === 'nao' ? pill('bad', 'Faltou') : x.data < HOJE ? pill('warn', 'Sem marcação') : pill('', 'Agendada');
@@ -1770,10 +1784,10 @@ VIEWS.experimentais = function () {
 // Professor: o login fica ligado ao cadastro dele em Alunos → Professores (campo "Login no sistema").
 function avisoProf() {
   if (!R.prof.ligado) return '<div class="aviso">Seu login ainda não está ligado ao seu cadastro de professor na unidade ' + esc(UNIDADES[UNIDADE]) + '. Peça ao administrador: <b>Alunos → Professores → Editar → Login no sistema</b>.</div>';
-  return '<p class="vazio" style="padding:0 0 12px">Seus horários: ' + (R.prof.turmas.length ? esc(R.prof.turmas.map((t) => t.replace(':', 'h')).join(' · ')) : 'nenhum. Na Agenda, o seu nome precisa estar no campo “Professor” das suas turmas.') + '</p>';
+  return '<p class="vazio" style="padding:0 0 12px">Seus horários: ' + (R.prof.turmas.length ? esc(R.prof.turmas.map((t) => t.replace(':', 'h')).join(' · ')) : 'nenhum. Peça ao administrador para marcar os seus horários em Alunos → Professores → Editar → Horários que dá aula.') + '</p>';
 }
 VIEWS['meus-alunos'] = function () {
-  let h = '<div class="topo"><div><h1>Meus alunos</h1><p>Alunos que têm você como professor ou que treinam nos seus horários, na unidade ' + esc(UNIDADES[UNIDADE]) + '.</p></div></div>';
+  let h = '<div class="topo"><div><h1>Meus alunos</h1><p>Alunos atribuídos a você na aba Professores, na unidade ' + esc(UNIDADES[UNIDADE]) + '.</p></div></div>';
   if (R.alunos === null || !R.prof) return h + '<div class="carregando">Carregando…</div>';
   h += avisoProf();
   const q = semAcento(UI.recBusca || ''), f = UI.recFiltro || 'todos', todos = R.alunos;
@@ -1781,7 +1795,7 @@ VIEWS['meus-alunos'] = function () {
   h += '<div class="filtros">' + chip('recFiltro', 'todos', 'Todos', todos.length) + chip('recFiltro', 'ativos', 'Ativos', nAt) + chip('recFiltro', 'inativos', 'Inativos', todos.length - nAt) +
     '<input type="search" id="busca-meus" placeholder="Buscar aluno" aria-label="Buscar aluno" data-ui="recBusca" value="' + esc(UI.recBusca || '') + '" style="width:auto;flex:1 1 180px"></div>';
   const lista = todos.filter((a) => (f === 'todos' || f === 'atraso' || (f === 'ativos' ? a.ativo : !a.ativo)) && (!q || semAcento(a.nome).includes(q)));
-  if (!lista.length) return h + '<p class="vazio">' + (todos.length ? 'Nenhum aluno encontrado.' : 'Nenhum aluno ligado a você ainda.') + '</p>';
+  if (!lista.length) return h + '<p class="vazio">' + (todos.length ? 'Nenhum aluno encontrado.' : 'Nenhum aluno atribuído a você ainda. O administrador atribui em Alunos → Professores → Atribuir alunos.') + '</p>';
   return h + '<section class="painel" style="margin-top:16px"><ul class="lista">' + lista.map((a) => '<li><div class="cresce"><b>' + esc(a.nome) + '</b><small>' +
     esc([a.mods.join(', '), a.horarios.length ? 'treina ' + a.horarios.map((t) => t.replace(':', 'h')).join(', ') : ''].filter(Boolean).join(' · ')) + '</small></div>' + pill(a.ativo ? 'ok' : 'bad', a.ativo ? 'Ativo' : 'Inativo') + '</li>').join('') + '</ul></section>';
 };
@@ -2724,7 +2738,7 @@ const FORMS = {
     const mods = [...f.querySelectorAll('[name="mod"]:checked')].map((x) => x.value);
     if (!mods.length) { toast('Marque pelo menos uma modalidade.'); return; }
     const ex = d.id ? profPorId(d.id) : null;
-    const p = { ...(ex || { id: novoId('pf'), criadoEm: new Date().toISOString() }), nome: d.nome.trim(), telefone: d.telefone.trim(), login: String(d.login || '').trim().toLowerCase(), modalidades: mods, ativo: !!d.ativo };
+    const p = { ...(ex || { id: novoId('pf'), criadoEm: new Date().toISOString() }), nome: d.nome.trim(), telefone: d.telefone.trim(), login: String(d.login || '').trim().toLowerCase(), turmas: [...f.querySelectorAll('[name="tprof"]:checked')].map((x) => x.value), modalidades: mods, ativo: !!d.ativo };
     fecharModal(); await salvar('professores', p);
     toast(ex ? 'Professor atualizado.' : 'Professor cadastrado. Agora atribua os alunos a ele.');
   },
