@@ -1797,8 +1797,8 @@ function blocoCatraca() {
 }
 /* ---------- Cadastro do rosto pelo sistema (leitor em modo Push) ---------- */
 const pushEstado = () => S.catraca.find((x) => x.id === 'push') || null;
-// O leitor consulta a cada 10 s (o último contato é gravado a cada 10 min).
-const pushAtivo = () => { const p = pushEstado(); return !!(p && p.visto && Date.now() - Date.parse(p.visto) < 20 * 60000); };
+// O leitor consulta a cada 10 s (de madrugada, a cada 1 h); o último contato é gravado a cada 10 min.
+const pushAtivo = () => { const p = pushEstado(); return !!(p && p.visto && Date.now() - Date.parse(p.visto) < 75 * 60000); };
 // Pessoa com rosto no leitor: aluno ou professor (mesmo fluxo de foto, fila e autorização).
 const membroPorId = (id) => S.equipe.find((p) => p.id === id);
 const respPorId = (id) => S.responsaveis.find((p) => p.id === id);
@@ -1814,7 +1814,7 @@ function situacaoRosto(a) {
   if (i.tipo === 'remover') return i.status === 'ok' ? 'removido do leitor' : i.status === 'erro' ? 'erro ao remover: ' + i.erro : 'removendo do leitor…';
   if (i.status === 'ok') return 'rosto cadastrado no leitor em ' + fData(String(i.atualizadoEm).slice(0, 10)) + ' (ID ' + (i.catracaId || a.catracaId) + ')';
   if (i.status === 'erro') return 'erro: ' + i.erro;
-  return 'enviando ao leitor… (' + ({ usuario: 'criando a pessoa', grupo: 'dando acesso', foto: 'cadastrando o rosto' }[i.etapa] || 'na fila: o leitor busca em até 10 segundos') + ')';
+  return 'enviando ao leitor… (' + ({ usuario: 'criando a pessoa', grupo: 'dando acesso', foto: 'cadastrando o rosto' }[i.etapa] || 'na fila: o leitor busca em até 10 segundos; de madrugada, até 1 h') + ')';
 }
 let cameraStream = null;
 function pararCamera() { if (cameraStream) { cameraStream.getTracks().forEach((t) => t.stop()); cameraStream = null; } }
@@ -2769,7 +2769,7 @@ const ACOES = {
     try { const r = await API.req('POST', '/api/dados', { col: 'fotos', id: a.id, doc: { id: a.id, jpg, em: new Date().toISOString() } }); acompanharRev(r.rev); }
     catch (e) { tratarErro(e); return; }
     await salvar('catrafila', { id: novoId('cq'), tipo: 'cadastrar', ...chaveFila(a.id), etapa: 'usuario', status: 'pendente', criadoEm: new Date().toISOString() });
-    toast(pushAtivo() ? 'Foto salva. O leitor recebe em até 10 segundos. Até lá, use "Liberar catraca" se precisar.' : 'Foto salva. Ela vai para o leitor assim que ele estiver conectado ao sistema (modo Push).');
+    toast(pushAtivo() ? 'Foto salva. O leitor recebe em até 10 segundos (de madrugada, das 23h às 6h, até 1 hora). Até lá, use "Liberar catraca" se precisar.' : 'Foto salva. Ela vai para o leitor assim que ele estiver conectado ao sistema (modo Push).');
   },
   'cat-remover-leitor'(ds) {
     const a = pessoaPorId(ds.id); if (!a || !a.catracaId) return;
