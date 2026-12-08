@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="Agende sua aula experimental no CT NORD.">
+<meta name="theme-color" content="#0B0B0B">
+<link rel="icon" href="/icone.png" type="image/png">
+<link rel="apple-touch-icon" href="/icone-apple.png">
+<style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Aula Experimental</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+/* Layout: coluna única para o celular do aluno. Faixa preta no topo com o logo branco, título expandido, blocos separados por filetes de 1px, cantos retos, sem cor de destaque. */
+:root {
+  --bg: #F3F3F1; --surface: #FFFFFF; --surface-2: #EAEAE7; --line: #D6D6D2; --line-strong: #0B0B0B;
+  --fg: #0B0B0B; --muted: #5C5C59; --cinza: #9A9A96; --inv-bg: #0B0B0B; --inv-fg: #F3F3F1;
+  --bad: #0B0B0B;
+  --f-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0B0B0B; --surface: #131313; --surface-2: #1C1C1C; --line: #2C2C2A; --line-strong: #F3F3F1;
+  --fg: #F3F3F1; --muted: #A3A3A0; --cinza: #6E6E6A; --inv-bg: #F3F3F1; --inv-fg: #0B0B0B; --bad: #F3F3F1; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0B0B0B; --surface: #131313; --surface-2: #1C1C1C; --line: #2C2C2A; --line-strong: #F3F3F1;
+  --fg: #F3F3F1; --muted: #A3A3A0; --cinza: #6E6E6A; --inv-bg: #F3F3F1; --inv-fg: #0B0B0B; --bad: #F3F3F1; color-scheme: dark; }
+* { box-sizing: border-box; border-radius: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-stretch: 100%; font-size: 16px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.marca-topo { background: #0B0B0B; padding-block: 18px; padding-inline: 16px; border-bottom: 1px solid #262624; }
+.marca-topo div { max-width: 640px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.marca-topo img { height: 40px; width: auto; display: block; }
+.marca-topo span { color: #A3A3A0; font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .62rem; text-align: right; }
+.pagina { max-width: 640px; margin: 0 auto; padding-inline: 16px; padding-block: 32px 64px; display: flex; flex-direction: column; gap: 20px; }
+.cab { display: flex; flex-direction: column; gap: 14px; padding-bottom: 22px; border-bottom: 1px solid var(--line-strong); }
+.cab .ct { font-stretch: 112.5%; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .7rem; }
+h1, h2, h3 { font-stretch: 125%; font-weight: 800; margin: 0; text-transform: uppercase; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 8.6vw, 3.6rem); line-height: .86; letter-spacing: -.035em; }
+h2 { font-size: 1.3rem; line-height: 1; letter-spacing: -.02em; }
+.cab p { margin: 0; color: var(--muted); max-width: 56ch; }
+.faixa-verde { display: none; }
+fieldset { border: 1px solid var(--line); background: var(--surface); padding: 20px 18px; margin: 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+legend { padding: 0 8px; margin-left: -8px; font-stretch: 125%; font-weight: 800; font-size: 1.05rem; text-transform: uppercase; letter-spacing: -.01em; background: var(--surface); }
+.campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.campo > span { font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .64rem; }
+.campo > span em { font-style: normal; }
+.campo > small { color: var(--muted); font-size: .84rem; }
+input, select, textarea { background: var(--surface); border: 1px solid var(--line-strong); padding: 12px; width: 100%; min-width: 0; }
+input::placeholder, textarea::placeholder { color: var(--cinza); }
+textarea { min-height: 80px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, .regimento:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.linha2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcoes label { display: flex; align-items: center; gap: 8px; border: 1px solid var(--fg); padding: 10px 14px; cursor: pointer; font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .7rem; }
+.opcoes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.opcoes label:has(input:checked) { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+.horarios label { flex: 1 1 150px; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; }
+.horarios label small { font-stretch: 100%; font-weight: 500; text-transform: none; letter-spacing: 0; font-size: .78rem; opacity: .75; }
+.opcoes label:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
+.planos { display: flex; flex-direction: column; border-top: 1px solid var(--line-strong); }
+.plano { display: flex; gap: 12px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.plano input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--fg); }
+.plano > div { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; }
+.plano b { font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .82rem; }
+.plano .preco { font-stretch: 125%; font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: right; grid-row: span 2; align-self: center; }
+.plano small { color: var(--muted); font-size: .82rem; }
+.plano:has(input:checked) { background: var(--inv-bg); color: var(--inv-fg); border-bottom-color: var(--inv-bg); padding-inline: 12px; }
+.plano:has(input:checked) small { color: var(--inv-fg); opacity: .75; }
+.plano:has(input:checked) input { accent-color: var(--inv-fg); }
+.resumo { border-left: 1px solid var(--line-strong); background: var(--surface-2); padding: 12px 14px; font-size: .94rem; }
+.resumo b { font-variant-numeric: tabular-nums; }
+.regimento { border: 1px solid var(--line); background: var(--bg); padding: 4px 16px 14px; max-height: 360px; overflow: auto; font-size: .88rem; }
+.regimento h3 { font-size: .82rem; margin: 20px 0 8px; letter-spacing: -.01em; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.regimento p { margin: 0 0 8px; max-width: 65ch; color: var(--muted); }
+.regimento .cabreg { padding: 14px 0 6px; border-bottom: 1px solid var(--line-strong); }
+.regimento .cabreg b { font-stretch: 125%; font-weight: 800; font-size: .95rem; display: block; letter-spacing: -.01em; }
+.regimento .cabreg small { color: var(--muted); font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .6rem; }
+.termo { display: flex; gap: 12px; align-items: flex-start; font-size: .92rem; cursor: pointer; }
+.termo input { width: 22px; height: 22px; margin-top: 1px; flex: none; accent-color: var(--fg); }
+.termo.forte { border: 1px solid var(--fg); padding: 14px; }
+.termo.forte:has(input:checked) { background: var(--surface-2); }
+.bio { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.bio p { margin: 0; font-size: .86rem; color: var(--muted); }
+.selfie { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 0; }
+.selfie-linha { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.selfie-linha img { width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--fg); }
+.selfie-linha .btn { padding: 12px 16px; cursor: pointer; }
+.erro { font-weight: 700; font-size: .9rem; border-left: 1px solid var(--fg); padding-left: 12px; }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { outline: 2px solid var(--fg); outline-offset: 1px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--fg); background: transparent; padding: 16px 20px; cursor: pointer; text-decoration: none; color: var(--fg); font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .74rem; }
+.btn.pri, .btn.wa { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
+.btn.pri::after, .btn.wa::after { content: "→"; letter-spacing: 0; font-size: 1rem; font-stretch: 100%; }
+.btn.pri:disabled { opacity: .35; cursor: not-allowed; }
+.btn.largo { width: 100%; }
+.ok { background: var(--surface); border: 1px solid var(--line); padding: 24px 18px; display: flex; flex-direction: column; gap: 16px; }
+.ok .selo { width: 48px; height: 48px; background: var(--inv-bg); color: var(--inv-fg); display: grid; place-items: center; }
+.ok p { margin: 0; color: var(--muted); }
+.msg { background: var(--surface-2); padding: 12px; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow: auto; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.rodape { color: var(--muted); font-size: .82rem; text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.dias { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
+.dias label { flex-direction: column; gap: 0; align-items: center; justify-content: center; padding: 10px 6px; text-align: center; }
+.dias label small { font-stretch: 100%; font-weight: 500; text-transform: none; letter-spacing: 0; font-size: .8rem; opacity: .75; }
+.vazio { color: var(--muted); margin: 0; font-size: .92rem; }
+</style>
+</head>
+<body>
+<div class="marca-topo"><div><img src="/logo-branco.png" alt="CT NORD"><span>Jiu-Jitsu · Muay Thai<br>No Gi · Kids</span></div></div>
+<div class="pagina">
+  <header class="cab">
+    <div class="ct" id="nome-ct">CT NORD — Aula experimental</div>
+    <h1>Aula experimental</h1>
+    <p>Escolha a modalidade, o dia e o horário e deixe seu contato. É rapidinho: a aula fica marcada na hora.</p>
+  </header>
+
+  <form id="form" novalidate>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <fieldset id="bloco-unid" hidden>
+        <legend>Unidade</legend>
+        <div class="opcoes" id="unidades"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Modalidade</legend>
+        <div class="opcoes" id="mods"><p class="vazio">Carregando horários…</p></div>
+      </fieldset>
+      <fieldset id="bloco-dia" hidden>
+        <legend>Dia</legend>
+        <div class="opcoes dias" id="dias"></div>
+      </fieldset>
+      <fieldset id="bloco-hora" hidden>
+        <legend>Horário</legend>
+        <div class="opcoes horarios" id="horas"></div>
+      </fieldset>
+      <fieldset id="bloco-dados" hidden>
+        <legend>Seus dados</legend>
+        <label class="campo"><span>Nome completo <em>*</em></span><input id="nome" autocomplete="name" required></label>
+        <div class="linha2">
+          <label class="campo"><span>WhatsApp com DDD <em>*</em></span><input id="tel" inputmode="tel" autocomplete="tel" placeholder="(21) 99999-9999" required></label>
+          <label class="campo"><span>Idade</span><input id="idade" inputmode="numeric" maxlength="2" placeholder="Ex.: 28"></label>
+        </div>
+        <label class="campo"><span>Como conheceu o CT</span><select id="origem"></select></label>
+        <label class="campo"><span>Alguma observação?</span><textarea id="obs" maxlength="400" placeholder="Ex.: é para meu filho; tenho uma lesão no joelho; já treinei antes…"></textarea><small>Se a aula for para uma criança, coloque o nome da criança acima e o seu WhatsApp.</small></label>
+        <div class="resumo" id="resumo" hidden></div>
+        <div class="erro" id="erro" role="alert" hidden></div>
+        <button type="submit" class="btn pri largo" id="btn">Agendar aula experimental</button>
+      </fieldset>
+    </div>
+  </form>
+
+  <section class="ok" id="pronto" hidden>
+    <div class="selo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h2>Aula marcada.</h2>
+    <div class="resumo" id="pronto-resumo"></div>
+    <p>Chegue uns 10 minutos antes, com roupa confortável (bermuda ou calça de moletom e camiseta) e uma garrafinha de água. Se não puder ir, avise o CT pelo WhatsApp.</p>
+    <a class="btn largo" id="btn-wa" href="#" target="_blank" rel="noopener" hidden>Falar com o CT no WhatsApp</a>
+  </section>
+
+  <p class="rodape">Seus dados são usados só pelo CT NORD para confirmar a aula e entrar em contato.</p>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const DIAS_L = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const soDig = (s) => String(s || '').replace(/\D/g, '');
+const addDias = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const dow = (d) => new Date(d + 'T12:00:00Z').getUTCDay();
+const fD = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+const hTxt = (h) => String(h || '').replace(':', 'h');
+const agoraHM = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(11, 16);
+// Unidade: o link pode vir com ?u=icarai ou ?u=centro; sem isso, a pessoa escolhe.
+const U_LINK = (new URLSearchParams(location.search).get('u') || '').toLowerCase();
+let U = /^[a-z]{2,20}$/.test(U_LINK) ? U_LINK : '';
+let CT = null;
+const sel = { mod: '', dia: '', turma: '' };
+
+function radio(nome, valor, txt, marcado, sub) {
+  return '<label><input type="radio" name="' + nome + '" value="' + esc(valor) + '"' + (marcado ? ' checked' : '') + '>' + esc(txt) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</label>';
+}
+async function carregar() {
+  $('mods').innerHTML = '<p class="vazio">Carregando horários…</p>';
+  const r = await fetch('/api/experimental' + (U ? '?u=' + U : '')).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  if (!r) { $('mods').innerHTML = '<p class="vazio">Não foi possível carregar os horários. Tente de novo em instantes.</p>'; return; }
+  CT = r; U = r.u;
+  $('nome-ct').textContent = (r.n || 'CT NORD') + ' — Aula experimental';
+  if (!U_LINK || !r.un[U_LINK]) {
+    $('bloco-unid').hidden = false;
+    $('unidades').innerHTML = Object.entries(r.un).map(([k, n]) => radio('u', k, n, k === U)).join('');
+  }
+  $('origem').innerHTML = r.o.map((o) => '<option>' + esc(o) + '</option>').join('');
+  sel.mod = ''; sel.dia = ''; sel.turma = '';
+  montar();
+}
+// Turmas da modalidade escolhida que têm aula no dia (as de hoje que já começaram ficam de fora).
+const turmasDoDia = (d) => CT.t.filter((t) => t.m === sel.mod && t.d.includes(dow(d)) && !(d === CT.hoje && t.h <= agoraHM()));
+function montar() {
+  const mods = [...new Set(CT.t.map((t) => t.m))];
+  $('mods').innerHTML = mods.length ? mods.map((m) => radio('mod', m, m, m === sel.mod)).join('') : '<p class="vazio">Esta unidade ainda não tem horários cadastrados. Fale com o CT pelo WhatsApp.</p>';
+  $('bloco-dia').hidden = !sel.mod;
+  if (sel.mod) {
+    const dias = []; for (let d = CT.hoje; d <= CT.ate; d = addDias(d, 1)) if (turmasDoDia(d).length) dias.push(d);
+    $('dias').innerHTML = dias.length ? dias.map((d) => radio('dia', d, (d === CT.hoje ? 'Hoje' : d === addDias(CT.hoje, 1) ? 'Amanhã' : DIAS[dow(d)]), d === sel.dia, fD(d))).join('') : '<p class="vazio">Sem aulas desta modalidade nas próximas semanas.</p>';
+  }
+  $('bloco-hora').hidden = !sel.dia;
+  if (sel.dia) $('horas').innerHTML = turmasDoDia(sel.dia).map((t) => radio('turma', t.i, hTxt(t.h) + (t.f ? ' às ' + hTxt(t.f) : ''), t.i === sel.turma, t.n)).join('');
+  $('bloco-dados').hidden = !sel.turma;
+  const t = CT.t.find((x) => x.i === sel.turma);
+  $('resumo').hidden = !t;
+  if (t) $('resumo').innerHTML = resumo(t);
+}
+const nomeUnid = () => (CT.un && CT.un[U]) || '';
+const resumo = (t) => '<b>' + esc(t.m) + '</b> · ' + esc(t.n) + '<br>' + DIAS_L[dow(sel.dia)] + ', ' + fD(sel.dia) + ', às <b>' + hTxt(t.h) + '</b>' + (nomeUnid() ? '<br>Unidade ' + esc(nomeUnid()) : '');
+
+$('form').addEventListener('change', (e) => {
+  const n = e.target.name;
+  if (n === 'u') { U = e.target.value; carregar(); return; }
+  if (n === 'mod') { sel.mod = e.target.value; sel.dia = ''; sel.turma = ''; }
+  else if (n === 'dia') { sel.dia = e.target.value; sel.turma = ''; }
+  else if (n === 'turma') { sel.turma = e.target.value; }
+  else return;
+  montar();
+  const prox = { mod: 'bloco-dia', dia: 'bloco-hora', turma: 'bloco-dados' }[n];
+  if (prox && !$(prox).hidden) $(prox).scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('tel').addEventListener('input', (e) => { let d = soDig(e.target.value); if (d.length > 11 && d.startsWith('55')) d = d.slice(2); d = d.slice(0, 11); e.target.value = d.length <= 2 ? d : d.length <= 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d.length <= 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6) : '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7); });
+function erro(msg, el) { $('erro').textContent = msg; $('erro').hidden = false; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } return false; }
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  document.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid')); $('erro').hidden = true;
+  const nome = $('nome').value.trim();
+  if (nome.split(/\s+/).length < 2) return erro('Informe o nome completo.', $('nome'));
+  if (soDig($('tel').value).length < 10) return erro('Informe um WhatsApp com DDD.', $('tel'));
+  const t = CT.t.find((x) => x.i === sel.turma); if (!t) return erro('Escolha o horário.');
+  const btn = $('btn'); btn.disabled = true; btn.textContent = 'Agendando…';
+  try {
+    const r = await fetch('/api/experimental?u=' + U, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, tel: $('tel').value, idade: soDig($('idade').value), origem: $('origem').value, obs: $('obs').value, data: sel.dia, turma: sel.turma }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || 'Não foi possível agendar agora. Tente de novo.');
+    $('form').hidden = true; $('pronto').hidden = false;
+    $('pronto-resumo').innerHTML = '<b>' + esc(nome) + '</b><br>' + resumo(t);
+    const w = soDig(CT.w);
+    if (w) { const msg = 'Olá! Acabei de agendar minha aula experimental de ' + t.m + ' para ' + DIAS_L[dow(sel.dia)] + ', ' + fD(sel.dia) + ', às ' + hTxt(t.h) + '. Meu nome é ' + nome + '.'; $('btn-wa').href = 'https://wa.me/' + (w.length <= 11 ? '55' + w : w) + '?text=' + encodeURIComponent(msg); $('btn-wa').hidden = false; }
+    window.scrollTo(0, 0);
+  } catch (x) { erro(x.message); btn.disabled = false; btn.textContent = 'Agendar aula experimental'; }
+});
+carregar();
+</script>
+</body>
+</html>

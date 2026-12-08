@@ -69,6 +69,7 @@ a { color: var(--fg); }
 .barra-celular .unid-btns button { border: 0; padding: 7px 10px; }
 .modo { font-size: .72rem; color: var(--side-muted); padding: 12px 22px 0; border-top: 1px solid var(--side-line); }
 .barra-celular { display: none; }
+.rot-curto { display: none; }
 
 main { padding-inline: 36px; padding-block: 32px 56px; min-width: 0; }
 .topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line-strong); }
@@ -343,7 +344,8 @@ td small { color: var(--muted); display: block; font-size: .8rem; }
   .barra-celular button { background: none; border: 1px solid var(--side-muted); color: var(--side-fg); padding: 7px 10px; font-stretch: 112.5%; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .6rem; cursor: pointer; }
   .side { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; flex-direction: row; padding: 0 0 env(safe-area-inset-bottom, 0px); border-right: 0; border-top: 1px solid var(--side-line); z-index: 40; }
   .marca, .side .espaco, .modo, .nav-ajustes, .side .unidade { display: none; }
-  .nav-btn { flex-direction: column; gap: 4px; font-size: .52rem; letter-spacing: .06em; padding: 9px 2px; align-items: center; justify-content: center; text-align: center; }
+  .rot-longo { display: none; } .rot-curto { display: inline; }
+  .nav-btn { flex-direction: column; gap: 4px; font-size: .52rem; letter-spacing: .02em; font-stretch: 75%; padding: 9px 1px; align-items: center; justify-content: center; text-align: center; flex: 1 1 0; min-width: 0; }
   main { padding-inline: 16px; padding-block: 20px 100px; }
   h1 { font-size: 1.55rem; }
   .so-celular { display: inline-flex; }
@@ -366,6 +368,8 @@ td small { color: var(--muted); display: block; font-size: .8rem; }
     <button class="nav-btn" data-act="nav" data-v="financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10.5h19M6.5 15h3"/></svg>Financeiro</button>
     <button class="nav-btn" data-act="nav" data-v="pagamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Pagamentos</button>
     <button class="nav-btn" data-act="nav" data-v="crm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>Captação</button>
+    <button class="nav-btn" data-act="nav" data-v="experimentais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17"/><path d="M3 9h18M8 2v4M16 2v4M8.5 15l2.5 2.5 4.5-4.5"/></svg><span class="rot-longo">Experimentais</span><span class="rot-curto">Aula exp.</span></button>
+    <button class="nav-btn" data-act="nav" data-v="recep-alunos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1M17 11l2 2 4-4"/></svg>Alunos</button>
     <button class="nav-btn nav-ajustes" data-act="nav" data-v="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
     <div class="espaco"></div>
     <div class="modo" id="modo"></div>
@@ -475,7 +479,7 @@ const UI = {
   view: 'inicio', alunoId: null,
   busca: '', filtroAluno: 'ativos', tabAlunos: 'alunos', filtroProf: '',
   tabContratos: 'contratos', filtroContrato: 'ativos',
-  tabFin: 'lancamentos', pgMes: mesDe(HOJE), pgModo: 'mes', pgAno: HOJE.slice(0, 4), finTipo: 'receita', finMes: mesDe(HOJE), finStatus: 'todos', dreMes: mesDe(HOJE), prevMes: '', passMes: '', passFiltro: 'todos', passBusca: '',
+  tabFin: 'lancamentos', pgMes: mesDe(HOJE), pgModo: 'mes', pgAno: HOJE.slice(0, 4), finTipo: 'receita', finMes: mesDe(HOJE), finStatus: 'todos', dreMes: mesDe(HOJE), prevMes: '', expFiltro: 'proximas', recFiltro: 'todos', recBusca: '', passMes: '', passFiltro: 'todos', passBusca: '',
   tabCrm: 'funil', tabAgenda: 'semana', semana: 0,
 };
 // Unidades do CT: cada uma tem seus próprios alunos, planos, financeiro e equipe (os logins são os mesmos).
@@ -484,6 +488,14 @@ const UNIDADES = { icarai: 'Icaraí', centro: 'Centro' };
 let UNIDADE = 'icarai';
 try { const u = localStorage.getItem('ct-unidade'); if (UNIDADES[u]) UNIDADE = u; } catch (_) {}
 const temCatraca = () => UNIDADE === 'icarai';
+// Papéis de acesso. Recepção, professor e atendente entram no "modo restrito": só as telas deles,
+// com dados vindos de /api/experimental (o servidor não entrega financeiro etc. para eles).
+const PAPEL_NOMES = { admin: 'administrador', equipe: 'equipe (acesso completo)', recepcao: 'recepção', professor: 'professor', atendente: 'atendente (redes sociais)' };
+const NAV_PAPEL = { professor: ['experimentais'], atendente: ['experimentais'], recepcao: ['experimentais', 'recep-alunos'] };
+const papel = () => (USUARIO && USUARIO.papel) || 'admin';
+const podePresenca = () => ['admin', 'equipe', 'professor'].includes(papel());
+const veLinkExp = () => ['admin', 'equipe', 'atendente'].includes(papel());
+const R = { exp: null, alunos: null };
 let DB = null, MODO = 'carregando', somenteLeitura = false, USUARIO = null, EQUIPE = null, revLocal = 0;
 const carregadas = new Set();
 
@@ -633,7 +645,7 @@ const API = {
   async req(metodo, url, dados) {
     let r;
     try {
-      if (url.startsWith('/api/dados')) url += (url.includes('?') ? '&' : '?') + 'u=' + UNIDADE;
+      if (url.startsWith('/api/dados') || url.startsWith('/api/experimental')) url += (url.includes('?') ? '&' : '?') + 'u=' + UNIDADE;
       r = await fetch(url, { method: metodo, credentials: 'same-origin', headers: dados ? { 'Content-Type': 'application/json' } : {}, body: dados ? JSON.stringify(dados) : undefined });
     } catch (_) { throw { code: 'rede', message: 'Sem conexão com o servidor. Confira a internet e tente de novo.' }; }
     let j = {};
@@ -703,13 +715,15 @@ function trocarUnidade(u) {
   fecharModal();
   carregadas.clear(); revLocal = 0;
   UI.view = 'inicio'; UI.alunoId = null;
-  if (MODO === 'db') { MODO = 'carregando'; render(); carregarTudo().then(() => toast('Unidade ' + UNIDADES[u] + '.')).catch(tratarErro); }
+  R.exp = null; R.alunos = null;
+  if (MODO === 'db' || MODO === 'restrito') { MODO = 'carregando'; render(); carregarTudo().then(() => toast('Unidade ' + UNIDADES[u] + '.')).catch(tratarErro); }
   else render();
 }
 async function carregarTudo() {
   const u = UNIDADE;
   const j = await API.req('GET', '/api/dados');
   if (u !== UNIDADE) return; // trocou de unidade enquanto carregava
+  if (j.restrito) { USUARIO = j.usuario; return carregarRestrito(); }
   for (const c of COLS) S[c] = j.dados[c] || [];
   S.fichas = (j.dados.fichas || []).sort((a, b) => String(b.recebidaEm).localeCompare(String(a.recebidaEm)));
   const cfg = (j.dados.config || []).find((x) => x.id === 'geral');
@@ -719,8 +733,18 @@ async function carregarTudo() {
   MODO = 'db'; mostrarApp(); render();
   renovacaoAutomatica().catch(() => {});
 }
+// Modo restrito: só as aulas experimentais (e, para a recepção, a lista de alunos).
+async function carregarRestrito() {
+  const u = UNIDADE;
+  const [ex, al, rv] = await Promise.all([API.req('GET', '/api/experimental?acao=lista'), papel() === 'recepcao' ? API.req('GET', '/api/experimental?acao=alunos') : null, API.req('GET', '/api/dados?rev=1')]);
+  if (u !== UNIDADE) return;
+  R.exp = ex.itens; R.alunos = al ? al.alunos : null; revLocal = rv.rev || 0;
+  MODO = 'restrito'; mostrarApp();
+  if (!(NAV_PAPEL[papel()] || []).concat('config').includes(UI.view)) UI.view = 'experimentais';
+  render();
+}
 let recargaT = 0;
-function agendarRecarga() { clearTimeout(recargaT); recargaT = setTimeout(() => { if (MODO === 'db') carregarTudo().catch(() => {}); }, 400); }
+function agendarRecarga() { clearTimeout(recargaT); recargaT = setTimeout(() => { if (MODO === 'db' || MODO === 'restrito') carregarTudo().catch(() => {}); }, 400); }
 // Para o banco poder "dormir" (e gastar menos): a página só procura mudanças enquanto alguém está usando.
 // Depois de 15 min sem mexer (ou com a aba escondida), para; volta assim que a pessoa mexer na página.
 let ultimoUso = Date.now();
@@ -728,7 +752,7 @@ let ultimoUso = Date.now();
   const parado = Date.now() - ultimoUso > 15 * 60000; ultimoUso = Date.now(); if (parado) verificarMudancas();
 }, { passive: true }));
 async function verificarMudancas() {
-  if (MODO !== 'db' || document.visibilityState !== 'visible' || Date.now() - ultimoUso > 15 * 60000) return;
+  if ((MODO !== 'db' && MODO !== 'restrito') || document.visibilityState !== 'visible' || Date.now() - ultimoUso > 15 * 60000) return;
   try { const u = UNIDADE; const j = await API.req('GET', '/api/dados?rev=1'); if (u === UNIDADE && j.rev !== revLocal) await carregarTudo(); } catch (_) {}
 }
 setInterval(verificarMudancas, 25000);
@@ -787,6 +811,9 @@ function render() { if (rafPend) return; rafPend = requestAnimationFrame(() => {
 function desenhar() {
   const ativo = document.activeElement;
   const foco = ativo && ativo.id && document.getElementById('main').contains(ativo) ? { id: ativo.id, ini: ativo.selectionStart, fim: ativo.selectionEnd } : null;
+  const perm = MODO === 'restrito' ? (NAV_PAPEL[papel()] || ['experimentais']).concat('config') : null;
+  if (perm && !perm.includes(UI.view)) UI.view = 'experimentais';
+  document.querySelectorAll('.nav-btn').forEach((b) => { b.hidden = perm ? !perm.includes(b.dataset.v) : b.dataset.v === 'recep-alunos'; });
   document.querySelectorAll('.nav-btn').forEach((b) => {
     const v = UI.view === 'aluno' ? 'alunos' : UI.view;
     if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -797,8 +824,9 @@ function desenhar() {
   const main = document.getElementById('main');
   if (MODO === 'login') return;
   if (MODO === 'carregando' || (MODO === 'db' && carregadas.size < COLS.length)) { main.innerHTML = '<div class="carregando">Carregando dados…</div>'; return; }
+  if (MODO === 'restrito' && !['experimentais', 'recep-alunos', 'config'].includes(UI.view)) UI.view = 'experimentais';
   main.innerHTML = (MODO === 'demo' ? '<div class="aviso demo">Modo demonstração: você está vendo dados de exemplo e nada do que mudar aqui será salvo.</div>' : '') + (VIEWS[UI.view] || VIEWS.inicio)();
-  const sobre = { inicio: 'Painel', alunos: 'Alunos', aluno: 'Perfil do aluno', agenda: 'Agenda', contratos: 'Planos e contratos', financeiro: 'Financeiro', pagamentos: 'Pagamentos', crm: 'Captação', config: 'Ajustes' }[UI.view] || 'Painel';
+  const sobre = { inicio: 'Painel', alunos: 'Alunos', aluno: 'Perfil do aluno', agenda: 'Agenda', contratos: 'Planos e contratos', financeiro: 'Financeiro', pagamentos: 'Pagamentos', crm: 'Captação', config: 'Ajustes', experimentais: 'Aulas experimentais', 'recep-alunos': 'Alunos' }[UI.view] || 'Painel';
   const h1 = main.querySelector('.topo h1, .perfil-topo h1');
   if (h1) h1.insertAdjacentHTML('beforebegin', '<span class="sobre">CT NORD ' + UNIDADES[UNIDADE] + ' — ' + sobre + '</span>');
   if (foco) { const el = document.getElementById(foco.id); if (el) { el.focus(); try { el.setSelectionRange(foco.ini, foco.fim); } catch (_) {} } }
@@ -907,7 +935,7 @@ VIEWS.inicio = function () {
     ((vencendo.length + vencidosRecentes.length) ? '<ul class="lista">' + [...vencendo, ...vencidosRecentes].slice(0, 8).map((c) =>
       '<li><div class="cresce"><b>' + esc(nomeAluno(c.alunoId)) + '</b><small>' + esc(c.planoNome) + ' · ' + (c.fim < HOJE ? 'terminou' : 'termina') + ' ' + fData(c.fim) + '</small></div>' + pillContr(c) +
       '<button class="btn peq" data-act="renovar" data-id="' + c.id + '">' + txtRenovar(c) + '</button></li>').join('') + '</ul>' : '<p class="vazio">Nenhum plano com prazo perto do fim. Os planos mensais renovam sozinhos.</p>') + '</section>';
-  h += '<section class="painel"><header><h2>Aulas experimentais</h2><button class="btn link" data-act="nav" data-v="crm">Abrir funil</button></header>' +
+  h += '<section class="painel"><header><h2>Aulas experimentais</h2><button class="btn link" data-act="nav" data-v="experimentais">Ver todas</button></header>' +
     (experimentais.length ? '<ul class="lista">' + experimentais.slice(0, 6).map((l) =>
       '<li><div class="cresce"><b>' + esc(l.nome) + '</b><small>' + esc(l.interesse) + ' · ' + fData(l.dataExperimental) + (l.dataExperimental === HOJE ? ' (hoje)' : '') + '</small></div>' + waA(l.telefone, 'Olá, ' + l.nome.split(' ')[0] + '! Confirmando sua aula experimental de ' + l.interesse + ' no dia ' + fData(l.dataExperimental) + '. Te esperamos!', 'Confirmar') + '</li>').join('') + '</ul>' : '<p class="vazio">Nenhuma aula experimental agendada.</p>') + '</section>';
   h += '</div>';
@@ -1686,6 +1714,61 @@ function crmResultados() {
 }
 
 /* ---------- Ajustes ---------- */
+/* ---------- Aulas experimentais (atendente agenda pelo link; professor marca presença; recepção confere) ---------- */
+const linkExp = (u) => location.origin + '/experimental' + (u ? '?u=' + u : '');
+const diaDe = (d) => new Date(d + 'T12:00:00').getDay();
+// Mesmo formato para quem tem o sistema completo (vem de S.leads) e para o modo restrito (vem do servidor).
+function itensExp() {
+  if (MODO === 'restrito') return R.exp || [];
+  const de = addDias(HOJE, -14), ate = addDias(HOJE, 30);
+  return S.leads.filter((l) => l.dataExperimental && l.dataExperimental >= de && l.dataExperimental <= ate && l.etapa !== 'perdido').map((l) => {
+    const t = S.turmas.find((x) => x.id === l.turmaExp);
+    return { id: l.id, nome: l.nome, interesse: l.interesse, data: l.dataExperimental, hora: l.horaExp || (t && t.inicio) || '', turma: t ? t.nome : '', presenca: l.presenca || '', idade: l.idade || 0, matriculado: l.etapa === 'matriculado', telefone: l.telefone || '', obs: l.obs || '' };
+  });
+}
+const pillPresenca = (x) => x.matriculado ? pill('ok', 'Matriculado') : x.presenca === 'sim' ? pill('ok', 'Compareceu') : x.presenca === 'nao' ? pill('bad', 'Faltou') : x.data < HOJE ? pill('warn', 'Sem marcação') : pill('', 'Agendada');
+VIEWS.experimentais = function () {
+  const desc = { professor: 'Todas as aulas experimentais marcadas. No dia da aula, marque quem compareceu e quem faltou.', recepcao: 'Quem vem fazer aula experimental, por dia e horário.', atendente: 'Mande o link para o interessado: ele escolhe a modalidade, o dia e o horário e a aula já aparece aqui.' }[papel()] || 'Agendadas pelo link ou pela Captação. O professor marca quem compareceu.';
+  let h = '<div class="topo"><div><h1>Aulas experimentais</h1><p>' + desc + '</p></div></div>';
+  if (veLinkExp()) {
+    h += '<section class="painel" style="margin-bottom:16px;max-width:760px"><header><h2>Link para agendar</h2></header>' +
+      '<div class="campo"><span>Link geral (o interessado escolhe a unidade)</span><div style="display:flex;gap:8px"><input id="exp-link" readonly value="' + esc(linkExp('')) + '"><button class="btn" data-act="copiar" data-alvo="exp-link">Copiar</button></div></div>' +
+      '<div class="campo" style="margin-top:12px"><span>Só da unidade ' + esc(UNIDADES[UNIDADE]) + '</span><div style="display:flex;gap:8px"><input id="exp-link-u" readonly value="' + esc(linkExp(UNIDADE)) + '"><button class="btn" data-act="copiar" data-alvo="exp-link-u">Copiar</button></div></div>' +
+      '<p class="vazio" style="padding:12px 0 0">Para agendar por conta própria (por exemplo, quando a pessoa pede pelo direct), <a href="' + esc(linkExp(UNIDADE)) + '" target="_blank" rel="noopener">abra o link</a> e preencha com os dados dela.</p></section>';
+  }
+  if (MODO === 'restrito' && R.exp === null) return h + '<div class="carregando">Carregando…</div>';
+  const todos = itensExp();
+  const prox = todos.filter((x) => x.data >= HOJE), pass = todos.filter((x) => x.data < HOJE);
+  const f = UI.expFiltro || 'proximas';
+  h += '<div class="filtros">' + chip('expFiltro', 'proximas', 'Hoje e próximas', prox.length) + chip('expFiltro', 'passadas', 'Últimos 14 dias', pass.length) + '</div>';
+  const lista = (f === 'passadas' ? pass : prox).sort((a, b) => (f === 'passadas' ? b.data.localeCompare(a.data) : a.data.localeCompare(b.data)) || String(a.hora).localeCompare(String(b.hora)));
+  if (!lista.length) return h + '<p class="vazio">' + (f === 'passadas' ? 'Nenhuma aula experimental nos últimos 14 dias.' : 'Nenhuma aula experimental marcada.' + (veLinkExp() ? ' Mande o link acima para quem quiser agendar.' : '')) + '</p>';
+  const dias = [...new Set(lista.map((x) => x.data))];
+  h += dias.map((d) => '<section class="painel" style="margin-top:16px"><header><h2>' + DIAS_L[diaDe(d)] + ', ' + fData(d) + '</h2>' + (d === HOJE ? '<small>hoje</small>' : '') + '</header><ul class="lista">' +
+    lista.filter((x) => x.data === d).map((x) => {
+      const marca = podePresenca() && x.data <= HOJE && !x.matriculado;
+      return '<li><div class="cresce"><b>' + (x.hora ? esc(x.hora.replace(':', 'h')) + ' · ' : '') + esc(x.nome) + (x.idade ? ' <small style="display:inline">(' + x.idade + ' anos)</small>' : '') + '</b>' +
+        '<small>' + esc(x.interesse || '') + (x.turma ? ' · ' + esc(x.turma) : '') + (x.obs ? ' · ' + esc(x.obs) : '') + '</small></div>' +
+        (x.telefone ? waA(x.telefone, 'Olá, ' + x.nome.split(' ')[0] + '! Confirmando sua aula experimental de ' + (x.interesse || '') + ' ' + (d === HOJE ? 'hoje' : 'no dia ' + fData(d)) + (x.hora ? ', às ' + x.hora.replace(':', 'h') : '') + '. Te esperamos!') : '') +
+        (marca ? '' : pillPresenca(x)) +
+        (marca ? '<button class="btn peq" data-act="exp-presenca" data-id="' + x.id + '" data-v="sim" aria-pressed="' + (x.presenca === 'sim') + '">Compareceu</button><button class="btn peq" data-act="exp-presenca" data-id="' + x.id + '" data-v="nao" aria-pressed="' + (x.presenca === 'nao') + '">Faltou</button>' : '') + '</li>';
+    }).join('') + '</ul></section>').join('');
+  return h;
+};
+// Recepção: lista de alunos com a situação (sem financeiro).
+VIEWS['recep-alunos'] = function () {
+  let h = '<div class="topo"><div><h1>Alunos</h1><p>Alunos matriculados na unidade ' + esc(UNIDADES[UNIDADE]) + ' e se estão ativos (com plano em vigor) ou não.</p></div></div>';
+  if (R.alunos === null) return h + '<div class="carregando">Carregando…</div>';
+  const todos = R.alunos, q = semAcento(UI.recBusca || ''), f = UI.recFiltro || 'todos';
+  const nAt = todos.filter((a) => a.ativo).length, nAtr = todos.filter((a) => a.atraso).length;
+  h += '<div class="filtros">' + chip('recFiltro', 'todos', 'Todos', todos.length) + chip('recFiltro', 'ativos', 'Ativos', nAt) + chip('recFiltro', 'inativos', 'Inativos', todos.length - nAt) + chip('recFiltro', 'atraso', 'Com mensalidade atrasada', nAtr) +
+    '<input type="search" id="busca-rec" placeholder="Buscar aluno" aria-label="Buscar aluno" data-ui="recBusca" value="' + esc(UI.recBusca || '') + '" style="width:auto;flex:1 1 180px"></div>';
+  const lista = todos.filter((a) => (f === 'todos' || (f === 'ativos' ? a.ativo : f === 'inativos' ? !a.ativo : a.atraso)) && (!q || semAcento(a.nome).includes(q)));
+  if (!lista.length) return h + '<p class="vazio">Nenhum aluno encontrado.</p>';
+  return h + '<section class="painel" style="margin-top:16px"><ul class="lista">' + lista.map((a) => '<li><div class="cresce"><b>' + esc(a.nome) + '</b><small>' +
+    esc([a.mods.join(', '), a.plano, a.ate ? 'até ' + fData(a.ate) : ''].filter(Boolean).join(' · ')) + '</small></div>' +
+    (a.telefone ? waA(a.telefone, 'Olá, ' + a.nome.split(' ')[0] + '!') : '') + (a.atraso ? pill('warn', 'Mensalidade atrasada') : '') + pill(a.ativo ? 'ok' : 'bad', a.ativo ? 'Ativo' : 'Inativo') + '</li>').join('') + '</ul></section>';
+};
 VIEWS.config = function () {
   const g = grads();
   const nEx = COLS.reduce((s, c) => s + S[c].filter((x) => x.exemplo).length, 0);
@@ -1696,6 +1779,7 @@ VIEWS.config = function () {
     '<p class="vazio" style="padding:0">Para trocar a senha, informe a atual e a nova. A nova precisa ter pelo menos 10 caracteres.</p>' +
     '<div class="linha2">' + campo('Senha atual', '<input id="se-atual" name="atual" type="password" autocomplete="current-password" required>') + campo('Nova senha', '<input id="se-nova" name="nova" type="password" autocomplete="new-password" minlength="10" required>') + campo('Repita a nova senha', '<input id="se-nova2" name="nova2" type="password" autocomplete="new-password" minlength="10" required>') + '</div>' +
     '<div class="rodape"><button class="btn" type="button" data-act="sair">Sair do sistema</button><button class="btn pri" type="submit">Trocar senha</button></div></form>';
+  if (MODO === 'restrito') return h;
   if (USUARIO && USUARIO.papel === 'admin') h += '<div style="height:16px"></div>' + blocoEquipe();
   h += '<div style="height:16px"></div>';
   h += '<form class="painel" data-form="dadosct" style="display:flex;flex-direction:column;gap:14px;max-width:760px"><header><h2>Dados do CT</h2></header>' +
@@ -1993,10 +2077,10 @@ function blocoEquipe() {
   if (EQUIPE === null) { EQUIPE = 'carregando'; API.req('GET', '/api/usuarios').then((j) => { EQUIPE = j.usuarios; render(); }).catch((e) => { EQUIPE = null; tratarErro(e); }); }
   const lista = Array.isArray(EQUIPE) ? EQUIPE : [];
   return '<section class="painel" style="max-width:760px"><header><h2>Equipe</h2><small>quem pode entrar no sistema</small></header>' +
-    (EQUIPE === 'carregando' ? '<p class="vazio">Carregando…</p>' : '<ul class="lista equipe-lista">' + lista.map((u) => '<li><div class="cresce"><b>' + esc(u.nome) + '</b><small>' + esc(u.email) + ' · ' + (u.papel === 'admin' ? 'administrador' : 'equipe') + '</small></div>' +
+    (EQUIPE === 'carregando' ? '<p class="vazio">Carregando…</p>' : '<ul class="lista equipe-lista">' + lista.map((u) => '<li><div class="cresce"><b>' + esc(u.nome) + '</b><small>' + esc(u.email) + ' · ' + (PAPEL_NOMES[u.papel] || 'equipe') + '</small></div>' +
       (USUARIO && u.email === USUARIO.email ? pill('', 'Você') : '<button class="btn peq" data-act="redefinir-senha" data-email="' + esc(u.email) + '" data-nome="' + esc(u.nome) + '">Nova senha</button><button class="btn peq perigo" data-act="remover-usuario" data-email="' + esc(u.email) + '" data-nome="' + esc(u.nome) + '">Remover</button>') + '</li>').join('') + '</ul>') +
     '<div class="rodape"><button class="btn pri" data-act="novo-usuario">Adicionar pessoa</button></div>' +
-    '<p class="vazio" style="padding-bottom:0">Administradores também gerenciam a equipe. A equipe usa todo o resto do sistema.</p></section>';
+    '<p class="vazio" style="padding-bottom:0">Administradores também gerenciam a equipe. A equipe usa todo o resto do sistema. Recepção vê as aulas experimentais e a lista de alunos (ativos ou não); professor vê as aulas experimentais e marca quem compareceu; atendente vê as aulas experimentais e o link para agendar. Esses três não veem financeiro nem dados de cobrança.</p></section>';
 }
 function parseCodigo(txt) {
   const m = String(txt || '').match(/m-([A-Za-z0-9_-]{20,})/);
@@ -2221,7 +2305,7 @@ function modalUsuario() {
   abrirModal('Adicionar pessoa', '<form data-form="novo-usuario">' + campo('Nome *', inp('us-nome', 'nome', '', 'required autocomplete="off"')) +
     campo('E-mail *', inp('us-email', 'email', '', 'type="email" required autocomplete="off"'), 'É o login da pessoa.') +
     '<div class="linha2">' + campo('Senha inicial *', inp('us-senha', 'senha', senhaAleatoria(), 'required minlength="10" autocomplete="off"'), 'Passe para a pessoa. Ela pode trocar depois em Ajustes.') +
-    campo('Papel', sel('us-papel', 'papel', opt('equipe', 'Equipe') + opt('admin', 'Administrador'))) + '</div>' + rodape('Adicionar') + '</form>');
+    campo('Papel', sel('us-papel', 'papel', opt('equipe', 'Equipe (acesso completo)') + opt('admin', 'Administrador') + opt('recepcao', 'Recepção (aulas experimentais e alunos)') + opt('professor', 'Professor (marca presença nas experimentais)') + opt('atendente', 'Atendente das redes (link e agenda das experimentais)'))) + '</div>' + rodape('Adicionar') + '</form>');
 }
 function modalRedefinir(email, nome) {
   abrirModal('Nova senha', '<form data-form="redefinir"><input type="hidden" name="email" value="' + esc(email) + '"><p style="margin:0">Defina uma nova senha para <b>' + esc(nome) + '</b>. A pessoa sai do sistema e entra de novo com ela.</p>' +
@@ -2442,7 +2526,8 @@ function modalLead(l) {
     campo('Nome *', inp('ld-nome', 'nome', l.nome, 'required')) +
     '<div class="linha2">' + campo('Telefone / WhatsApp', inp('ld-tel', 'telefone', l.telefone, 'inputmode="tel"')) + campo('Interesse', sel('ld-int', 'interesse', MODALIDADES.map((m) => opt(m, m, m === l.interesse)).join(''))) + '</div>' +
     '<div class="linha2">' + campo('Como conheceu o CT', sel('ld-orig', 'origem', ORIGENS.map((o) => opt(o, o, o === l.origem)).join(''))) + campo('Etapa', sel('ld-etapa', 'etapa', ETAPAS.map(([k, n]) => opt(k, n, k === l.etapa)).join(''))) + '</div>' +
-    campo('Aula experimental', inp('ld-exp', 'dataExperimental', l.dataExperimental, 'type="date"'), 'Ao preencher, a etapa muda para “Aula experimental”.') +
+    '<div class="linha2">' + campo('Aula experimental', inp('ld-exp', 'dataExperimental', l.dataExperimental, 'type="date"'), 'Ao preencher, a etapa muda para “Aula experimental”.') +
+    campo('Horário (turma)', sel('ld-turma', 'turmaExp', opt('', '—') + S.turmas.filter((t) => t.ativa !== false || t.id === l.turmaExp).sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))).map((t) => opt(t.id, String(t.inicio).replace(':', 'h') + ' · ' + t.nome + ' (' + (t.dias || []).map((d) => DIAS[d]).join(', ') + ')', t.id === l.turmaExp)).join(''))) + '</div>' +
     campo('Observações', '<textarea id="ld-obs" name="obs">' + esc(l.obs || '') + '</textarea>') +
     rodape(l.id ? 'Salvar' : 'Cadastrar') + '</form>' + (l.id ? '<div class="corpo" style="padding-top:0"><button class="btn perigo peq" data-act="excluir-lead" data-id="' + l.id + '" style="align-self:flex-start">Excluir</button></div>' : ''));
 }
@@ -2635,6 +2720,9 @@ const FORMS = {
     let etapa = d.etapa;
     if (d.dataExperimental && (!ex || ex.dataExperimental !== d.dataExperimental) && ['novo', 'contato'].includes(etapa)) etapa = 'experimental';
     const l = { ...(ex || { id: novoId('ld'), alunoId: '', criadoEm: new Date().toISOString() }), nome: d.nome.trim(), telefone: d.telefone.trim(), interesse: d.interesse, origem: d.origem, etapa, dataExperimental: d.dataExperimental, obs: d.obs.trim() };
+    const t = S.turmas.find((x) => x.id === d.turmaExp);
+    Object.assign(l, { turmaExp: t ? t.id : '', horaExp: t ? t.inicio : '' });
+    if (ex && ex.dataExperimental !== l.dataExperimental) l.presenca = ''; // aula remarcada: presença volta a ficar em aberto
     fecharModal(); await salvar('leads', l); toast(ex ? 'Interessado atualizado.' : 'Interessado cadastrado.');
   },
   async tarefa(d) {
@@ -2705,6 +2793,15 @@ const FORMS = {
 
 /* ================= Ações ================= */
 const ACOES = {
+  async 'exp-presenca'(ds) {
+    const x = itensExp().find((i) => i.id === ds.id); if (!x) return;
+    const v = x.presenca === ds.v ? '' : ds.v; // tocar de novo desfaz
+    try {
+      const j = await API.req('POST', '/api/experimental?acao=presenca', { id: x.id, presenca: v });
+      if (MODO === 'restrito') { x.presenca = v; revLocal = Math.max(revLocal, j.rev || 0); } else { upsertLocal('leads', j.lead); acompanharRev(j.rev); }
+      render(); toast(v === 'sim' ? x.nome.split(' ')[0] + ': compareceu.' : v === 'nao' ? x.nome.split(' ')[0] + ': faltou.' : 'Marcação desfeita.');
+    } catch (e) { tratarErro(e); }
+  },
   unidade(ds) { trocarUnidade(ds.v); },
   nav(ds) { UI.view = ds.v; if (ds.tab) { if (ds.v === 'crm') UI.tabCrm = ds.tab; if (ds.v === 'financeiro') UI.tabFin = ds.tab; } render(); window.scrollTo(0, 0); },
   ui(ds) { UI[ds.k] = ds.val; render(); },

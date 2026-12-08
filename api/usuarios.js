@@ -42,7 +42,7 @@ export default rota(['GET', 'POST', 'DELETE'], async (req, res) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroApi(400, 'Informe um e-mail válido.');
     if (await um('HGET', CHAVES.usuarios, email)) throw new ErroApi(409, 'Já existe um acesso com este e-mail.');
     validarSenhaNova(b.senha);
-    const u = { email, nome, papel: b.papel === 'admin' ? 'admin' : 'equipe', hash: await gerarHash(b.senha), versao: 1, criadoEm: new Date().toISOString() };
+    const u = { email, nome, papel: ['admin', 'recepcao', 'professor', 'atendente'].includes(b.papel) ? b.papel : 'equipe', hash: await gerarHash(b.senha), versao: 1, criadoEm: new Date().toISOString() };
     await banco([['HSET', CHAVES.usuarios, email, JSON.stringify(u)]]);
     return res.status(200).json({ usuario: publico(u) });
   }

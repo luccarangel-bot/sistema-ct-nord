@@ -16,6 +16,11 @@ export default rota(['GET', 'POST', 'DELETE'], async (req, res) => {
     return res.status(200).json({ rev: Number(rev || 0) });
   }
   const usuario = await exigirLogin(req);
+  // Recepção, professor e atendente só veem as telas próprias (api/experimental): nada de financeiro etc.
+  if (['recepcao', 'professor', 'atendente'].includes(usuario.papel)) {
+    if (req.method === 'GET' && !req.query.foto) return res.status(200).json({ restrito: true, usuario: publico(usuario) });
+    throw new ErroApi(403, 'Seu acesso não permite esta ação.');
+  }
 
   if (req.method === 'GET' && req.query.foto) {
     // Foto de rosto de um aluno (as fotos ficam fora da carga geral, que ficaria pesada).
